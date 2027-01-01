@@ -95,6 +95,8 @@ jobs:
         include:
           - os: macos-15
           - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            features: --features mimalloc
           # FUSE mounting is Unix-only; Windows ships every other feature.
           - os: windows-2025
             features: --no-default-features --features cli,serve,api,s3-gateway,webdav
@@ -105,6 +107,8 @@ jobs:
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
+        with:
+          targets: ${{ matrix.target }}
 
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -118,9 +122,27 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install --cask macos-fuse-t/homebrew-cask/fuse-t
 
+      - name: Install musl toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
       - name: Build what the release builds
-        run: cargo build --locked --release --bin cipherfs ${{ matrix.features }}
+        env:
+          CC_aarch64_unknown_linux_musl: musl-gcc
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            cargo build --locked --release --bin cipherfs --target ${{ matrix.target }} ${{ matrix.features }}
+          else
+            cargo build --locked --release --bin cipherfs ${{ matrix.features }}
+          fi
 
       - name: Smoke
         shell: bash
-        run: target/release/cipherfs --version
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            BIN="target/${{ matrix.target }}/release/cipherfs"
+            file "$BIN" | grep -qE "static(ally|-pie) linked"
+            "$BIN" --version
+          else
+            target/release/cipherfs --version
+          fi

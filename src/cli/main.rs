@@ -6,6 +6,10 @@
 // diagnostics to stderr.
 #![deny(clippy::print_stderr)]
 
+#[cfg(all(feature = "mimalloc", not(test)))]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod discovery;
 mod reporting;
 

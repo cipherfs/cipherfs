@@ -30,11 +30,13 @@ jobs:
             target: x86_64-apple-darwin
             archive: tar
           - os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-musl
             archive: tar
+            features: --features mimalloc
           - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
+            target: aarch64-unknown-linux-musl
             archive: tar
+            features: --features mimalloc
           - os: windows-2025
             target: x86_64-pc-windows-msvc
             archive: zip
@@ -73,7 +75,14 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install --cask macos-fuse-t/homebrew-cask/fuse-t
 
+      - name: Install musl toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
       - name: Build
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
         run: cargo build --locked --release --bin cipherfs --target ${{ matrix.target }} ${{ matrix.features }}
 
       - name: Package
@@ -96,6 +105,11 @@ jobs:
             ARCHIVE="cipherfs-${TAG}-${TARGET}.tar.gz"
             tar -czf "$ARCHIVE" -C "$BIN_DIR" cipherfs
           fi
+          # A musl build is one file for every distribution only while nothing in it
+          # needs the loader of the machine that built it.
+          case "$TARGET" in
+          *-linux-*) file "$BIN_DIR/cipherfs" | grep -qE "static(ally|-pie) linked" ;;
+          esac
           # A cached `target/` can hold a binary from an earlier run, so assert
           # the archived one is this tag's rather than merely that it runs.
           # `--version` emits an AFDATA JSON result event.
