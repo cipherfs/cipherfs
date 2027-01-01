@@ -5158,7 +5158,7 @@ mod placement_tests {
                 .filter(|position| position.device == device)
                 .map(|position| position.seq)
                 .max()
-                .ok_or(Error::Aborted)?;
+                .expect("acknowledge: local_frontier seq missing");
             vault.mark_published(seq)
         };
         for has_live_unit in [false, true] {
@@ -5171,11 +5171,13 @@ mod placement_tests {
             let old_hash = vault.content_units("history")?[0];
             let old_bytes = vault
                 .get_cached_ciphertext(&old_hash)?
-                .ok_or(Error::Aborted)?;
+                .expect("old_hash cached ciphertext missing");
             let live = if has_live_unit {
                 vault.write_file("live", b"still retained body in the same prepared pack")?;
                 let hash = vault.content_units("live")?[0];
-                let bytes = vault.get_cached_ciphertext(&hash)?.ok_or(Error::Aborted)?;
+                let bytes = vault
+                    .get_cached_ciphertext(&hash)?
+                    .expect("live hash cached ciphertext missing");
                 Some((hash, bytes))
             } else {
                 None
@@ -5184,7 +5186,9 @@ mod placement_tests {
             if let Some((hash, ref bytes)) = live {
                 vault.append_remote_pack_unit(hash, bytes)?;
             }
-            let original = vault.flush_repair_pack()?.ok_or(Error::Aborted)?;
+            let original = vault
+                .flush_repair_pack()?
+                .expect("flush_repair_pack(original) returned None");
             vault.publish_pack_slot(original.prepared, vec![original.locator.clone()])?;
             acknowledge(&vault)?;
             clock.0.store(2 * day, Ordering::SeqCst);
@@ -5196,9 +5200,19 @@ mod placement_tests {
             let mut replacements = Vec::new();
             if let Some((hash, bytes)) = live {
                 vault.append_remote_pack_unit(hash, &bytes)?;
-                replacements.push(vault.flush_repair_pack()?.ok_or(Error::Aborted)?);
+                replacements.push(
+                    vault
+                        .flush_repair_pack()?
+                        .expect("flush_repair_pack(replacement) returned None"),
+                );
             }
-            vault.replace_damaged_staged_pack(&original, &replacements)?;
+            vault
+                .replace_damaged_staged_pack(&original, &replacements)
+                .unwrap_or_else(|e| {
+                    panic!(
+                        "replace_damaged_staged_pack failed (has_live_unit={has_live_unit}): {e:?}"
+                    )
+                });
             assert!(
                 vault
                     .pack_slot_publication(original.prepared.pack_id)?
