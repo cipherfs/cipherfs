@@ -1,0 +1,3537 @@
+syntax = "proto3";
+
+import "cipherfs.proto";
+
+package cipherfs.v1;
+
+// Password KDF registry (device-local unlock only).
+enum KdfAlgorithm {
+  // Invalid unspecified value; converters reject it without fallback.
+  KDF_ALGORITHM_UNSPECIFIED = 0;
+  // Argon2id password derivation, numeric ID 1 and text argon2id.
+  KDF_ALGORITHM_ARGON2ID = 1;
+}
+
+// Password derivation settings; algorithm and parameter variant must agree.
+message KdfParameters {
+  // Registered numeric algorithm identifier, checked without fallback.
+  KdfAlgorithm algorithm = 1;
+  // Raw Argon2 salt bytes, exactly 8 to 48 bytes.
+  bytes salt = 2;
+  // Parameters for exactly one known KDF algorithm, matching algorithm.
+  oneof parameters {
+    // Parameters for the explicitly selected Argon2id algorithm.
+    Argon2idParameters argon2id = 3;
+  }
+}
+
+// Argon2id inputs; no implicit fallback parameters are permitted.
+message Argon2idParameters {
+  // Argon2 memory cost in KiB.
+  uint32 memory_kib = 1;
+  // Argon2id time cost as the number of iterations.
+  uint32 iterations = 2;
+  // Argon2id parallelism parameter.
+  uint32 parallelism = 3;
+  // Required derived-key length in bytes.
+  uint32 output_length_bytes = 4;
+  // Argon2 version 0x13; unsupported versions are rejected.
+  uint32 version = 5;
+}
+
+// Encoding of canonical store object names.
+enum ObjectNameEncoding {
+  // Unspecified encoding is invalid.
+  OBJECT_NAME_ENCODING_UNSPECIFIED = 0;
+  // Crockford base32 identity text.
+  OBJECT_NAME_ENCODING_BASE32_CROCKFORD = 1;
+}
+
+// One device-local store configuration; credentials remain external value sources.
+message StoreConfig {
+  // Exact 16-byte random store identity.
+  bytes store_id = 1;
+  // Public directory, S3-compatible or WebDAV location variant.
+  StoreLocation location = 2;
+  // Registered object-name encoding of the store; zero is unspecified and rejected.
+  ObjectNameEncoding name_encoding = 3;
+}
+
+// Public location variants; no runtime credentials are encoded here.
+message StoreLocation {
+  // Exactly one supported public store-location variant.
+  oneof kind {
+    // Local or cloud-synced folder location.
+    DirectoryLocation directory = 1;
+    // S3-compatible bucket location.
+    S3Location s3 = 2;
+    // Public WebDAV collection URL; credentials remain external value sources.
+    WebDavLocation webdav = 3;
+  }
+}
+
+// Public WebDAV collection metadata only.
+message WebDavLocation {
+  // Canonical collection URL; no userinfo, query or fragment.
+  string endpoint_url = 1;
+}
+
+// UTF-8 directory-path representation.
+message DirectoryLocation {
+  // UTF-8 absolute local or cloud-synced directory path.
+  string path = 1;
+  // Require confirmed cloud upload before acknowledging stored content.
+  bool cloud_folder = 2;
+}
+
+// S3-compatible configuration; absent endpoint/prefix differs from an empty value.
+message S3Location {
+  // S3-compatible bucket name.
+  string bucket = 1;
+  // S3-compatible region name.
+  string region = 2;
+  // Optional S3-compatible endpoint URL; absent differs from an empty value.
+  optional string endpoint_url = 3;
+  // Optional object-key prefix; absent differs from an empty value.
+  optional string prefix = 4;
+}
+
+// Portable local approval and independent permission history; no file import.
+message CheckpointAttestationProof {
+  // Complete original signed c/ container, unchanged.
+  bytes manifest = 1;
+  // Consecutive original own suffix after F through the carrier's complete atomic group.
+  repeated bytes author_suffix = 2;
+  // Exact original signed segment containing the approval record.
+  SegmentRef source = 3;
+  // Original record ordinal in that exact carrier.
+  uint32 ordinal = 4;
+  // Independently rooted sparse permission originals and required atomic companions.
+  repeated bytes authority_segments = 5;
+}
+
+// Expanded local join of a shared IndexRecord and its CheckpointSegmentInput descriptor.
+message LocalCheckpointSourceStamp {
+  // Permanent BLAKE3 of the complete signed segment bytes.
+  Digest segment_hash = 1;
+  // Original segment encryption epoch.
+  Digest key_epoch = 2;
+  // Original record commit time in Unix epoch milliseconds.
+  uint64 committed_epoch_ms = 3;
+  // Exact 16-byte vault identity of the original signed segment.
+  bytes vault_id = 4;
+  // Decoded SegmentContext from the segment descriptor.
+  SegmentContext context = 5;
+}
+
+// Finite registry of immutable checkpoint contribution kinds in local scratch rows.
+enum LocalCheckpointContributionKind {
+  // No contribution kind; rejected by the local candidate consumer.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_UNSPECIFIED = 0;
+  // Surviving version entries.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_ENTRIES = 1;
+  // Complete owner-published pack locators.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_LOCATORS = 2;
+  // Segment descriptors and proof carriers.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_SEGMENT_DESCRIPTORS = 3;
+  // Latest synchronization position per author inside the cut.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_POSITIONS = 4;
+  // Surviving retirement proposals and cancellations.
+  LOCAL_CHECKPOINT_CONTRIBUTION_KIND_RETIREMENTS = 5;
+}
+
+// Device-local store list; shared and frozen store messages remain unchanged.
+message LocalStoreConfigList {
+  // Ordered store configurations.
+  repeated LocalStoreConfig stores = 1;
+}
+
+// Local location representation, also used for the full-storage setting.
+message LocalStoreConfig {
+  // Sequence shard width requested when this device creates the store descriptor.
+  optional uint32 sequence_shard_chars = 1;
+  // Hash shard width requested when this device creates the store descriptor.
+  optional uint32 hash_shard_chars = 2;
+  // Exactly one supported local store configuration.
+  oneof location {
+    // One configured store.
+    StoreConfig single = 3;
+    // Whole-file directory volume group.
+    LocalVolumeStore volumes = 4;
+  }
+}
+
+// Whole-file volume group configuration.
+message LocalVolumeStore {
+  // Random store identity, exactly 16 bytes.
+  bytes store_id = 1;
+  // Registered object-name encoding.
+  ObjectNameEncoding name_encoding = 2;
+  // Required number of complete file copies. With one copy and one nondetached
+  // member, the local volume_placement table needs no per-file route hints.
+  uint32 copies = 3;
+  // One to 64 configured volumes.
+  repeated LocalVolumeConfig volumes = 4;
+}
+
+// One configured directory volume.
+message LocalVolumeConfig {
+  // Absolute UTF-8 directory path.
+  string path = 1;
+  // Excluded from writes after draining.
+  bool detached = 2;
+}
+
+// Durable crash-resume journal for forgetting one detached volume.
+enum LocalVolumeForgetPhase {
+  // Invalid phase sentinel.
+  LOCAL_VOLUME_FORGET_PHASE_UNSPECIFIED = 0;
+  // The intent is durable; descriptor and local config publication may remain.
+  LOCAL_VOLUME_FORGET_PHASE_PUBLICATION_PENDING = 1;
+  // New topology is published; local path and derived placement cleanup remains.
+  LOCAL_VOLUME_FORGET_PHASE_CLEANUP_PENDING = 2;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointRetirementPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_RETIREMENT_PHASE_UNSPECIFIED = 0;
+  // retained.
+  LOCAL_CHECKPOINT_RETIREMENT_PHASE_RETAINED = 1;
+  // durable private-file deletion intent.
+  LOCAL_CHECKPOINT_RETIREMENT_PHASE_PRIVATE_FILE_DELETION_INTENT = 2;
+  // directory removal synced.
+  LOCAL_CHECKPOINT_RETIREMENT_PHASE_DIRECTORY_REMOVAL_SYNCED = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointActivationPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_ACTIVATION_PHASE_UNSPECIFIED = 0;
+  // copying.
+  LOCAL_CHECKPOINT_ACTIVATION_PHASE_COPYING = 1;
+  // verifying copied bytes.
+  LOCAL_CHECKPOINT_ACTIVATION_PHASE_VERIFYING_COPIED_BYTES = 2;
+  // ready.
+  LOCAL_CHECKPOINT_ACTIVATION_PHASE_READY = 3;
+  // published.
+  LOCAL_CHECKPOINT_ACTIVATION_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointShadowProgressPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_UNSPECIFIED = 0;
+  // baseline.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_BASELINE = 1;
+  // sources.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_SOURCES = 2;
+  // containers.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_CONTAINERS = 3;
+  // originals.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_ORIGINALS = 4;
+  // retained.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_RETAINED = 5;
+  // merging.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_MERGING = 6;
+  // merged.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_MERGED = 7;
+  // scheduling.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_SCHEDULING = 8;
+  // ordered.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_ORDERED = 9;
+  // resetting shared references.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_RESETTING_SHARED_REFERENCES = 10;
+  // references reset.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_REFERENCES_RESET = 11;
+  // clearing registered shared projection rows.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_CLEARING_REGISTERED_SHARED_PROJECTION_ROWS = 12;
+  // registered rows cleared.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_REGISTERED_ROWS_CLEARED = 13;
+  // preparing control state.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_PREPARING_CONTROL_STATE = 14;
+  // control state prepared before pack preflight.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_CONTROL_STATE_PREPARED = 15;
+  // complete catalogue preflight.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_COMPLETE_CATALOGUE_PREFLIGHT = 16;
+  // catalogues and later locators checked.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_CATALOGUES_AND_LATER_LOCATORS_CHECKED = 17;
+  // installing verified catalogue projections.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_INSTALLING_VERIFIED_CATALOGUE_PROJECTIONS = 18;
+  // catalogues installed privately.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_CATALOGUES_INSTALLED_PRIVATELY = 19;
+  // projecting independently verified members.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_PROJECTING_INDEPENDENTLY_VERIFIED_MEMBERS = 20;
+  // members projected privately.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_MEMBERS_PROJECTED_PRIVATELY = 21;
+  // executing original effects.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_EXECUTING_ORIGINAL_EFFECTS = 22;
+  // original effects applied privately.
+  LOCAL_CHECKPOINT_SHADOW_PROGRESS_PHASE_ORIGINAL_EFFECTS_APPLIED_PRIVATELY = 23;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointImportProgressPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_UNSPECIFIED = 0;
+  // physical.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_PHYSICAL = 1;
+  // reconstructing.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_RECONSTRUCTING = 2;
+  // sources.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_SOURCES = 3;
+  // originals.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_ORIGINALS = 4;
+  // verified.
+  LOCAL_CHECKPOINT_IMPORT_PROGRESS_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointInputRetirementPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_INPUT_RETIREMENT_PHASE_UNSPECIFIED = 0;
+  // copying author receipts.
+  LOCAL_CHECKPOINT_INPUT_RETIREMENT_PHASE_COPYING_AUTHOR_RECEIPTS = 1;
+  // comparing selected inputs.
+  LOCAL_CHECKPOINT_INPUT_RETIREMENT_PHASE_COMPARING_SELECTED_INPUTS = 2;
+  // deletion intent.
+  LOCAL_CHECKPOINT_INPUT_RETIREMENT_PHASE_DELETION_INTENT = 3;
+  // synced deletion.
+  LOCAL_CHECKPOINT_INPUT_RETIREMENT_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalVersionScanPhase {
+  // Unspecified is invalid.
+  LOCAL_VERSION_SCAN_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_VERSION_SCAN_PHASE_FRESH = 1;
+  // local envelope.
+  LOCAL_VERSION_SCAN_PHASE_LOCAL_ENVELOPE = 2;
+  // shared envelope.
+  LOCAL_VERSION_SCAN_PHASE_SHARED_ENVELOPE = 3;
+  // identity hash.
+  LOCAL_VERSION_SCAN_PHASE_IDENTITY_HASH = 4;
+  // complete.
+  LOCAL_VERSION_SCAN_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCurrentEntryKind {
+  // unspecified.
+  LOCAL_CURRENT_ENTRY_KIND_UNSPECIFIED = 0;
+  // PATH file.
+  LOCAL_CURRENT_ENTRY_KIND_PATH_FILE = 1;
+  // PATH directory.
+  LOCAL_CURRENT_ENTRY_KIND_PATH_DIRECTORY = 2;
+  // OBJECT.
+  LOCAL_CURRENT_ENTRY_KIND_OBJECT = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalVersionSemanticsPhase {
+  // Unspecified is invalid.
+  LOCAL_VERSION_SEMANTICS_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_VERSION_SEMANTICS_PHASE_FRESH = 1;
+  // wire/field traversal.
+  LOCAL_VERSION_SEMANTICS_PHASE_WIRE_FIELD_TRAVERSAL = 2;
+  // final small fields validated.
+  LOCAL_VERSION_SEMANTICS_PHASE_COMPLETE = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalVersionKind {
+  // Unspecified is invalid.
+  LOCAL_VERSION_KIND_UNSPECIFIED = 0;
+  // missing.
+  LOCAL_VERSION_KIND_MISSING = 1;
+  // content.
+  LOCAL_VERSION_KIND_CONTENT = 2;
+  // tombstone.
+  LOCAL_VERSION_KIND_TOMBSTONE = 3;
+  // directory.
+  LOCAL_VERSION_KIND_DIRECTORY = 4;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalEntryKind {
+  // unspecified.
+  LOCAL_ENTRY_KIND_UNSPECIFIED = 0;
+  // file.
+  LOCAL_ENTRY_KIND_FILE = 1;
+  // directory.
+  LOCAL_ENTRY_KIND_DIRECTORY = 2;
+}
+
+// Finite local registry; Zero and unknown values are invalid.
+enum LocalAuditEntryPoint {
+  // unspecified.
+  LOCAL_AUDIT_ENTRY_POINT_UNSPECIFIED = 0;
+  // core.
+  LOCAL_AUDIT_ENTRY_POINT_CORE = 1;
+  // Rust.
+  LOCAL_AUDIT_ENTRY_POINT_RUST = 2;
+  // CLI.
+  LOCAL_AUDIT_ENTRY_POINT_CLI = 3;
+  // bindings.
+  LOCAL_AUDIT_ENTRY_POINT_BINDINGS = 4;
+  // desktop.
+  LOCAL_AUDIT_ENTRY_POINT_DESKTOP = 5;
+  // FUSE.
+  LOCAL_AUDIT_ENTRY_POINT_FUSE = 6;
+  // daemon mount.
+  LOCAL_AUDIT_ENTRY_POINT_DAEMON_MOUNT = 7;
+  // HTTP.
+  LOCAL_AUDIT_ENTRY_POINT_HTTP = 8;
+  // S3.
+  LOCAL_AUDIT_ENTRY_POINT_S3 = 9;
+  // local API.
+  LOCAL_AUDIT_ENTRY_POINT_LOCAL_API = 10;
+  // background.
+  LOCAL_AUDIT_ENTRY_POINT_BACKGROUND = 11;
+  // daemon background.
+  LOCAL_AUDIT_ENTRY_POINT_DAEMON_BACKGROUND = 12;
+}
+
+// Finite local registry; Zero and unknown values are invalid.
+enum LocalAuditModeValue {
+  // unspecified.
+  LOCAL_AUDIT_MODE_VALUE_UNSPECIFIED = 0;
+  // off.
+  LOCAL_AUDIT_MODE_VALUE_OFF = 1;
+  // best effort.
+  LOCAL_AUDIT_MODE_VALUE_BEST_EFFORT = 2;
+  // required.
+  LOCAL_AUDIT_MODE_VALUE_REQUIRED = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointPackPreflightPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_UNSPECIFIED = 0;
+  // publications.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_PUBLICATIONS = 1;
+  // first units.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_FIRST_UNITS = 2;
+  // ranges.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_RANGES = 3;
+  // commitments.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_COMMITMENTS = 4;
+  // all locators.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_ALL_LOCATORS = 5;
+  // complete.
+  LOCAL_CHECKPOINT_PACK_PREFLIGHT_PHASE_COMPLETE = 6;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointPackInstallationPhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_PACK_INSTALLATION_PHASE_UNSPECIFIED = 0;
+  // installing.
+  LOCAL_CHECKPOINT_PACK_INSTALLATION_PHASE_INSTALLING = 1;
+  // complete.
+  LOCAL_CHECKPOINT_PACK_INSTALLATION_PHASE_COMPLETE = 2;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointMembersPhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_MEMBERS_PHASE_UNSPECIFIED = 0;
+  // installing.
+  LOCAL_CHECKPOINT_MEMBERS_PHASE_INSTALLING = 1;
+  // complete.
+  LOCAL_CHECKPOINT_MEMBERS_PHASE_COMPLETE = 2;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointExecutionPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_EXECUTION_PHASE_UNSPECIFIED = 0;
+  // original records.
+  LOCAL_CHECKPOINT_EXECUTION_PHASE_ORIGINAL_RECORDS = 1;
+  // final targets.
+  LOCAL_CHECKPOINT_EXECUTION_PHASE_FINAL_TARGETS = 2;
+  // local namespace.
+  LOCAL_CHECKPOINT_EXECUTION_PHASE_LOCAL_NAMESPACE = 3;
+  // complete effects.
+  LOCAL_CHECKPOINT_EXECUTION_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointOriginalInputPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_ORIGINAL_INPUT_PHASE_UNSPECIFIED = 0;
+  // fixed wrapper metadata.
+  LOCAL_CHECKPOINT_ORIGINAL_INPUT_PHASE_FIXED_WRAPPER_METADATA = 1;
+  // authentication and identity.
+  LOCAL_CHECKPOINT_ORIGINAL_INPUT_PHASE_AUTHENTICATION_AND_IDENTITY = 2;
+  // ready source.
+  LOCAL_CHECKPOINT_ORIGINAL_INPUT_PHASE_COMPLETE = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalCheckpointVersionRetentionPhase {
+  // Unspecified is invalid.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_UNSPECIFIED = 0;
+  // retirement sources.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_RETIREMENT_SOURCES = 1;
+  // parents.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_PARENTS = 2;
+  // units.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_UNITS = 3;
+  // replacement.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_REPLACEMENT = 4;
+  // ready.
+  LOCAL_CHECKPOINT_VERSION_RETENTION_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalValueReplacementPhase {
+  // Unspecified is invalid.
+  LOCAL_VALUE_REPLACEMENT_PHASE_UNSPECIFIED = 0;
+  // old validation.
+  LOCAL_VALUE_REPLACEMENT_PHASE_OLD_VALIDATION = 1;
+  // new pages.
+  LOCAL_VALUE_REPLACEMENT_PHASE_NEW_PAGES = 2;
+  // root switch.
+  LOCAL_VALUE_REPLACEMENT_PHASE_ROOT_SWITCH = 3;
+  // old cleanup.
+  LOCAL_VALUE_REPLACEMENT_PHASE_OLD_CLEANUP = 4;
+  // complete.
+  LOCAL_VALUE_REPLACEMENT_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalRelatedCurrentPhase {
+  // Unspecified is invalid.
+  LOCAL_RELATED_CURRENT_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_RELATED_CURRENT_PHASE_FRESH = 1;
+  // absent.
+  LOCAL_RELATED_CURRENT_PHASE_ABSENT = 2;
+  // validation in progress.
+  LOCAL_RELATED_CURRENT_PHASE_VALIDATION_IN_PROGRESS = 3;
+  // fully validated.
+  LOCAL_RELATED_CURRENT_PHASE_FULLY_VALIDATED = 4;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalOriginalReferencesPhase {
+  // unspecified.
+  LOCAL_ORIGINAL_REFERENCES_PHASE_UNSPECIFIED = 0;
+  // Fresh iterator.
+  LOCAL_ORIGINAL_REFERENCES_PHASE_FRESH = 1;
+  // parents.
+  LOCAL_ORIGINAL_REFERENCES_PHASE_PARENTS = 2;
+  // units.
+  LOCAL_ORIGINAL_REFERENCES_PHASE_UNITS = 3;
+  // complete.
+  LOCAL_ORIGINAL_REFERENCES_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalProposalScanPhase {
+  // Unspecified is invalid.
+  LOCAL_PROPOSAL_SCAN_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_PROPOSAL_SCAN_PHASE_FRESH = 1;
+  // native fields and targets.
+  LOCAL_PROPOSAL_SCAN_PHASE_NATIVE_FIELDS_TARGETS = 2;
+  // raw hash.
+  LOCAL_PROPOSAL_SCAN_PHASE_RAW_HASH = 3;
+  // complete certificate.
+  LOCAL_PROPOSAL_SCAN_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalProposalRequestKind {
+  // unspecified.
+  LOCAL_PROPOSAL_REQUEST_KIND_UNSPECIFIED = 0;
+  // authored target ordinal.
+  LOCAL_PROPOSAL_REQUEST_KIND_AUTHORED_TARGET_ORDINAL = 1;
+  // exact target membership.
+  LOCAL_PROPOSAL_REQUEST_KIND_EXACT_TARGET_MEMBERSHIP = 2;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalRetirementControlScanPhase {
+  // Unspecified is invalid.
+  LOCAL_RETIREMENT_CONTROL_SCAN_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_RETIREMENT_CONTROL_SCAN_PHASE_FRESH = 1;
+  // native fields.
+  LOCAL_RETIREMENT_CONTROL_SCAN_PHASE_NATIVE_FIELDS = 2;
+  // complete raw hash.
+  LOCAL_RETIREMENT_CONTROL_SCAN_PHASE_COMPLETE_RAW_HASH = 3;
+  // validated certificate.
+  LOCAL_RETIREMENT_CONTROL_SCAN_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalRetirementControlKind {
+  // unspecified.
+  LOCAL_RETIREMENT_CONTROL_KIND_UNSPECIFIED = 0;
+  // Cancellation list.
+  LOCAL_RETIREMENT_CONTROL_KIND_CANCELLATION_LIST = 1;
+  // sorted rejected-target set.
+  LOCAL_RETIREMENT_CONTROL_KIND_SORTED_REJECTED_TARGET_SET = 2;
+}
+
+// Finite local registry; Zero is invalid for a persisted protection scan.
+enum LocalRetirementProtectionPhase {
+  // unspecified.
+  LOCAL_RETIREMENT_PROTECTION_PHASE_UNSPECIFIED = 0;
+  // verifies the target own sources.
+  LOCAL_RETIREMENT_PROTECTION_PHASE_TARGET_SOURCES = 1;
+  // verifies its children.
+  LOCAL_RETIREMENT_PROTECTION_PHASE_CHILDREN = 2;
+  // complete.
+  LOCAL_RETIREMENT_PROTECTION_PHASE_COMPLETE = 3;
+}
+
+// Finite local registry; zero is invalid.
+enum LocalChildInputPhase {
+  // Unspecified is invalid.
+  LOCAL_CHILD_INPUT_PHASE_UNSPECIFIED = 0;
+  // fresh.
+  LOCAL_CHILD_INPUT_PHASE_FRESH = 1;
+  // selected input.
+  LOCAL_CHILD_INPUT_PHASE_SELECTED_INPUT = 2;
+  // archived input.
+  LOCAL_CHILD_INPUT_PHASE_ARCHIVED_INPUT = 3;
+  // complete.
+  LOCAL_CHILD_INPUT_PHASE_COMPLETE = 4;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalCompactionKind {
+  // unspecified.
+  LOCAL_COMPACTION_KIND_UNSPECIFIED = 0;
+  // rebuilds authenticated content occurrence counts.
+  LOCAL_COMPACTION_KIND_OCCURRENCE_COUNT_REBUILD = 1;
+}
+
+// Finite local registry; Zero is invalid for a persisted journal.
+enum LocalCompactionPhase {
+  // unspecified.
+  LOCAL_COMPACTION_PHASE_UNSPECIFIED = 0;
+  // copying.
+  LOCAL_COMPACTION_PHASE_COPYING = 1;
+  // ready to switch.
+  LOCAL_COMPACTION_PHASE_READY_TO_SWITCH = 2;
+  // complete.
+  LOCAL_COMPACTION_PHASE_COMPLETE = 3;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalTableGenerationPhase {
+  // unspecified.
+  LOCAL_TABLE_GENERATION_PHASE_UNSPECIFIED = 0;
+  // has retired rows to reclaim.
+  LOCAL_TABLE_GENERATION_PHASE_RETIRED_ROWS_PENDING = 1;
+  // has completed reclamation.
+  LOCAL_TABLE_GENERATION_PHASE_RECLAMATION_COMPLETE = 2;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalTableGenerationAction {
+  // unspecified.
+  LOCAL_TABLE_GENERATION_ACTION_UNSPECIFIED = 0;
+  // published staged tables.
+  LOCAL_TABLE_GENERATION_ACTION_PUBLISHED_STAGED_TABLES = 1;
+  // discarded an unfinished staged generation.
+  LOCAL_TABLE_GENERATION_ACTION_DISCARDED_STAGED_GENERATION = 2;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalPackSlotState {
+  // unspecified.
+  LOCAL_PACK_SLOT_STATE_UNSPECIFIED = 0;
+  // open.
+  LOCAL_PACK_SLOT_STATE_OPEN = 1;
+  // published.
+  LOCAL_PACK_SLOT_STATE_PUBLISHED = 2;
+  // abandoned.
+  LOCAL_PACK_SLOT_STATE_ABANDONED = 3;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalCheckpointPreparedObjectKind {
+  // unspecified.
+  LOCAL_CHECKPOINT_PREPARED_OBJECT_KIND_UNSPECIFIED = 0;
+  // shard.
+  LOCAL_CHECKPOINT_PREPARED_OBJECT_KIND_SHARD = 1;
+  // recursive directory page.
+  LOCAL_CHECKPOINT_PREPARED_OBJECT_KIND_RECURSIVE_DIRECTORY_PAGE = 2;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointAttestationPhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_ATTESTATION_PHASE_UNSPECIFIED = 0;
+  // original reconstruction.
+  LOCAL_CHECKPOINT_ATTESTATION_PHASE_ORIGINAL_RECONSTRUCTION = 1;
+  // remote comparison.
+  LOCAL_CHECKPOINT_ATTESTATION_PHASE_REMOTE_COMPARISON = 2;
+  // complete.
+  LOCAL_CHECKPOINT_ATTESTATION_PHASE_COMPLETE = 3;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointMergePhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_MERGE_PHASE_UNSPECIFIED = 0;
+  // admitted.
+  LOCAL_CHECKPOINT_MERGE_PHASE_ADMITTED = 1;
+  // versions.
+  LOCAL_CHECKPOINT_MERGE_PHASE_VERSIONS = 2;
+  // events.
+  LOCAL_CHECKPOINT_MERGE_PHASE_EVENTS = 3;
+  // authority.
+  LOCAL_CHECKPOINT_MERGE_PHASE_AUTHORITY = 4;
+  // own.
+  LOCAL_CHECKPOINT_MERGE_PHASE_OWN = 5;
+  // containers.
+  LOCAL_CHECKPOINT_MERGE_PHASE_CONTAINERS = 6;
+  // active carriers.
+  LOCAL_CHECKPOINT_MERGE_PHASE_ACTIVE_CARRIERS = 7;
+  // complete.
+  LOCAL_CHECKPOINT_MERGE_PHASE_COMPLETE = 8;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointSchedulePhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_UNSPECIFIED = 0;
+  // nodes.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_NODES = 1;
+  // edges.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_EDGES = 2;
+  // initial ready queue.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_INITIAL_READY_QUEUE = 3;
+  // causal emission.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_CAUSAL_EMISSION = 4;
+  // complete.
+  LOCAL_CHECKPOINT_SCHEDULE_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is unspecified and invalid.
+enum LocalCheckpointReferenceResetPhase {
+  // Invalid missing phase.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_UNSPECIFIED = 0;
+  // authenticate selected inputs.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_AUTHENTICATE_SELECTED_INPUTS = 1;
+  // validate all count groups.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_VALIDATE_COUNT_GROUPS = 2;
+  // release.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_RELEASE = 3;
+  // flags.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_FLAGS = 4;
+  // complete.
+  LOCAL_CHECKPOINT_REFERENCE_RESET_PHASE_COMPLETE = 5;
+}
+
+// Finite local registry; zero is invalid. These values are not raw wire bits.
+enum LocalProtobufWireKind {
+  // Unspecified is invalid.
+  LOCAL_PROTOBUF_WIRE_KIND_UNSPECIFIED = 0;
+  // varint.
+  LOCAL_PROTOBUF_WIRE_KIND_VARINT = 1;
+  // fixed64.
+  LOCAL_PROTOBUF_WIRE_KIND_FIXED64 = 2;
+  // length-delimited.
+  LOCAL_PROTOBUF_WIRE_KIND_LENGTH_DELIMITED = 3;
+  // fixed32.
+  LOCAL_PROTOBUF_WIRE_KIND_FIXED32 = 4;
+}
+
+// Parser-local frame slots; each containing cursor defines their meanings.
+enum LocalProtobufFrameKind {
+  // Unspecified is invalid.
+  LOCAL_PROTOBUF_FRAME_KIND_UNSPECIFIED = 0;
+  // Parser-specific slot 1.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_1 = 1;
+  // Parser-specific slot 2.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_2 = 2;
+  // Parser-specific slot 3.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_3 = 3;
+  // Parser-specific slot 4.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_4 = 4;
+  // Parser-specific slot 5.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_5 = 5;
+  // Parser-specific slot 6.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_6 = 6;
+  // Parser-specific slot 7.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_7 = 7;
+  // Parser-specific slot 8.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_8 = 8;
+  // Parser-specific slot 9.
+  LOCAL_PROTOBUF_FRAME_KIND_SLOT_9 = 9;
+}
+
+// Finite local registry; Zero is invalid.
+enum LocalUnitReferenceKind {
+  // unspecified.
+  LOCAL_UNIT_REFERENCE_KIND_UNSPECIFIED = 0;
+  // shared version occurrence.
+  LOCAL_UNIT_REFERENCE_KIND_SHARED_VERSION = 1;
+  // local-only entry occurrence.
+  LOCAL_UNIT_REFERENCE_KIND_LOCAL_ENTRY = 2;
+}
+
+
+// Exact local inputs needed to resume an interrupted volume-forget transition.
+message LocalVolumeForgetIntent {
+  // Exact 16-byte vault identity.
+  bytes vault_id = 1;
+  // Exact 16-byte store identity.
+  bytes store_id = 2;
+  // Exact 16-byte forgotten volume identity.
+  bytes target_volume_id = 3;
+  // Absolute UTF-8 path of the forgotten volume, at most 4096 bytes.
+  string target_path = 4;
+  // Complete old descriptor bytes; decoded and identity-checked on recovery.
+  bytes old_descriptor = 5;
+  // Complete new descriptor bytes; decoded and identity-checked on recovery.
+  bytes new_descriptor = 6;
+  // Store configuration before the transition.
+  LocalStoreConfig old_config = 7;
+  // Store configuration after the transition.
+  LocalStoreConfig new_config = 8;
+  // Durable transition phase.
+  LocalVolumeForgetPhase phase = 9;
+}
+
+// Exact owner of a durable native checkpoint projection writer fence.
+message LocalCheckpointWriterFence {
+  // Original complete manifest hash, exactly 32 bytes.
+  bytes manifest_hash = 1;
+  // Exact verified input admission revision.
+  fixed64 admission_revision = 2;
+  // Strictly increasing local fence allocation, never reused after abort.
+  uint64 generation = 3;
+}
+
+// Persistent allocation high-water mark; allocated values are never reused.
+message LocalCounter {
+  // Nonzero last allocated value; zero is never stored.
+  uint64 last_allocated = 1;
+}
+
+// Captured bounds for copying and building one native metadata shadow.
+message LocalCheckpointStepBudget {
+  // Inputs or rows processed per transaction, 1..4096.
+  uint32 step_max_count = 1;
+  // Encoded input or row budget in bytes, validated by the consuming job.
+  uint64 step_max_bytes = 2;
+  // Private database cache, 1048576..67108864 bytes.
+  uint64 database_cache_bytes = 3;
+}
+
+// Main registration for one retained, inactive native metadata shadow.
+message LocalCheckpointShadowRegistration {
+  // Exact original physical claim name.
+  string manifest_object_name = 1;
+  // Exact independently validated local writer fence owner.
+  LocalCheckpointWriterFence fence = 2;
+  // Immutable local resource bounds.
+  LocalCheckpointStepBudget options = 3;
+  // Exact captured native cardinality for each fixed baseline source table.
+  repeated uint64 source_row_counts = 4;
+  // Exact ordered source-table registry hash; cursor interpretation cannot change.
+  bytes source_layout_hash = 5;
+  // Initial shadow roots and identity have committed and directory sync completed.
+  bool ready = 6;
+  // Explicit abort released the writer fence; retained shadow data stays inactive.
+  bool cancelled = 7;
+  // Whole native generation was atomically installed and its fence released.
+  bool published = 8;
+  // Exact closed private execution counters retained after publication.
+  bytes published_progress = 9;
+  // 1 retained, 2 durable private-file deletion intent, 3 directory removal synced.
+  LocalCheckpointRetirementPhase retirement_phase = 10;
+  // Exact retired cancelled generation replaced by this restart, or zero initially.
+  uint64 restarted_from_generation = 11;
+}
+
+// Fenced transfer and publication of the complete native checkpoint registry.
+message LocalCheckpointActivation {
+  // Exact immutable checkpoint claim.
+  string manifest_object_name = 1;
+  // Exact primary writer-fence allocation.
+  LocalCheckpointWriterFence fence = 2;
+  // Compile-time active/staged/retired native registry commitment.
+  bytes layout_hash = 3;
+  // 1 copying, 2 verifying copied bytes, 3 ready, 4 complete.
+  LocalCheckpointActivationPhase phase = 4;
+  // Current root in the fixed registry, or the complete sentinel.
+  uint32 table_index = 5;
+  // Exclusive source key, preserving a real present-empty key.
+  optional bytes after_key = 6;
+  // Complete selected source cardinalities, excluding private Settings progress.
+  repeated uint64 source_row_counts = 7;
+  // Exact copied cardinalities for each staged root.
+  repeated uint64 copied_row_counts = 8;
+  // Exact verified cardinalities for each staged root.
+  repeated uint64 verified_row_counts = 9;
+  // Original closed private execution progress, sealed to this transfer.
+  bytes execution_progress = 10;
+}
+
+// Cursor stored with copied rows inside the private shadow database.
+message LocalCheckpointShadowProgress {
+  // Exact fixed source table index, including the completed sentinel.
+  uint32 table_index = 1;
+  // Exclusive last copied key; absent starts a table, present-empty is a real key.
+  optional bytes after_key = 2;
+  // Complete copied baseline row count.
+  uint64 copied_row_count = 3;
+  // Baseline copy finished; this does not authorize active publication.
+  bool base_copied = 4;
+  // Ordered shadow progress phases 1 through 23; zero is invalid.
+  LocalCheckpointShadowProgressPhase phase = 5;
+  // Current author in the exact captured checkpoint frontier.
+  uint32 author_index = 6;
+  // Next exact ordinary source within that author; starts at one after baseline copy.
+  uint64 next_sequence = 7;
+  // Exact original signed bytes accumulated through the current source prefix.
+  uint64 source_total_bytes = 8;
+  // Exclusive private admission key during original/hint traversal.
+  optional bytes after_input_key = 9;
+  // Complete source descriptors installed in the inactive native shadow.
+  uint64 staged_source_count = 10;
+  // Complete opaque original record inputs retained before state selection.
+  uint64 retained_original_record_count = 11;
+  // Actual independently reconstructed signed containers retained unchanged.
+  uint64 reconstructed_container_count = 12;
+  // Complete selected immutable inputs examined, including derived hints.
+  uint64 visited_input_count = 13;
+  // Exact native baseline-tree cardinalities after each input installation commit.
+  repeated uint64 native_row_counts = 14;
+  // Unique complete original carriers retained across checkpoint and frozen native inputs.
+  uint64 merged_original_record_count = 15;
+  // Complete ordinary sources emitted into the private deterministic causal order.
+  uint64 scheduled_source_count = 16;
+  // Shared occurrences released inside the inactive private projection builder.
+  uint64 released_shared_reference_count = 17;
+  // Root rows removed from the fixed private shared projection registry.
+  uint64 cleared_projection_row_count = 18;
+  // Separately bounded owned metadata pages removed before their obsolete root.
+  uint64 cleared_projection_page_count = 19;
+}
+
+// Lossless source facts retained for checkpoint provenance, never a signed container.
+message LocalCheckpointStagedSource {
+  // Exact original signed checkpoint name associated with these retained facts.
+  string manifest_object_name = 1;
+  // Exact independently checked input-admission revision.
+  fixed64 admission_revision = 2;
+  // True only for an author reconstructed from independently signed originals.
+  bool reconstructed = 3;
+  // Exact canonical CheckpointContribution carrying the complete source descriptor.
+  bytes contribution = 4;
+}
+
+// Scratch input and the time already derived by its local producer.
+message LocalCheckpointContribution {
+  // Complete original logical key.
+  bytes key = 1;
+  // Exact canonical original body and source facts.
+  bytes value = 2;
+  // Derived commit time used for local routing and indexing.
+  uint64 committed_epoch_ms = 3;
+}
+
+// Complete immutable original retained in the private native shadow candidate queue.
+message LocalCheckpointStagedInput {
+  // Exact immutable contribution registry kind; derived hints are never originals.
+  LocalCheckpointContributionKind kind = 1;
+  // Exact canonical LocalCheckpointContribution, including opaque original body and stamp.
+  bytes contribution = 2;
+}
+
+// Main database registration; scratch progress cannot precede ready registration.
+message LocalCheckpointImportRegistration {
+  // Exact complete original signed manifest bytes.
+  bytes manifest = 1;
+  // Original exact physical manifest name.
+  string manifest_object_name = 2;
+  // Independently verified local vault identity, exactly 16 bytes.
+  bytes vault_id = 3;
+  // Captured admission resource bounds.
+  LocalCheckpointStepBudget options = 4;
+  // Scratch identity and initial roots were committed and directory-synced.
+  bool ready = 5;
+}
+
+// One captured author selection and independently replayed prefix checkpoint.
+message LocalCheckpointImportAuthor {
+  // True selects physical inputs while their independent endorsement remains valid.
+  bool physical = 1;
+  // Next independently signed ordinary source to reconstruct, starting at one.
+  uint64 next_sequence = 2;
+  // Exact hash of the last completely reconstructed original.
+  optional bytes previous_hash = 3;
+  // The complete declared prefix has been independently reconstructed.
+  bool complete = 4;
+  // Complete physical author aggregate, canonical bytes.
+  bytes physical_aggregate = 5;
+  // Complete independent reconstructed author aggregate, canonical bytes.
+  bytes reconstructed_aggregate = 6;
+}
+
+// Durable input admission only; no active-generation or finality capability.
+message LocalCheckpointImportProgress {
+  // Nonzero compare-and-commit revision.
+  uint64 revision = 1;
+  // 1 physical, 2 reconstructing, 3 sources, 4 originals, 5 complete.
+  LocalCheckpointImportProgressPhase phase = 2;
+  // Bounded complete catalogue path cursor.
+  bytes catalogue_cursor = 3;
+  // Exact current shard reference; ciphertext is sealed separately in scratch.
+  optional bytes pending_shard = 4;
+  // Next input within the retained current shard.
+  uint32 pending_index = 5;
+  // Exact current independent original reference, when projecting one source.
+  optional bytes current_source = 6;
+  // Bounded exact-original projection bookmark.
+  bytes projection_cursor = 7;
+  // Current cut author during source or record verification.
+  uint32 author_index = 8;
+  // Next source within that author prefix.
+  uint64 next_sequence = 9;
+  // Last complete normalized scratch key within the current author.
+  optional bytes after_key = 10;
+  // Complete physical inputs observed, including unapproved discarded projections.
+  uint64 physical_input_count = 11;
+  // Exact retained rows across both physical and reconstructed namespaces.
+  uint64 retained_input_count = 12;
+  // Independently signed sources completely projected.
+  uint64 reconstructed_source_count = 13;
+  // Source descriptors whose complete context has been checked.
+  uint64 checked_source_count = 14;
+  // Complete opaque original records checked.
+  uint64 checked_record_count = 15;
+  // Exact original body bytes checked so far.
+  uint64 checked_record_body_length_bytes = 16;
+  // Exact unit reference occurrences checked so far.
+  uint64 checked_unit_reference_count = 17;
+  // Authenticated catalogue and shard bytes traversed once.
+  uint64 physical_graph_length_bytes = 18;
+}
+
+// Local verified-input paging, invalidated by any admission revision change.
+message LocalCheckpointImportCursor {
+  // Exact verified scratch revision.
+  uint64 revision = 1;
+  // Author index in the exact captured frontier.
+  uint32 author_index = 2;
+  // Last delivered physical scratch key for that author's selected namespace.
+  optional bytes after_key = 3;
+}
+
+// Durable replacement of published admission scratch by the complete main pool.
+message LocalCheckpointInputRetirement {
+  // 1 copying author receipts, 2 comparing selected inputs, 3 deletion intent, 4 complete.
+  LocalCheckpointInputRetirementPhase phase = 1;
+  // Exact published shadow generation; this receipt grants no shared authority.
+  uint64 generation = 2;
+  // Compact final verified progress; transient scan fields are cleared.
+  LocalCheckpointImportProgress final_progress = 3;
+  // Number of immutable author receipts already copied to the main journal.
+  uint32 copied_author_count = 4;
+  // Current author while comparing every selected scratch input with main.
+  uint32 author_index = 5;
+  // Exclusive selected scratch key, preserving the paging namespace.
+  optional bytes after_key = 6;
+  // Selected inputs compared exactly, excluding discarded superseded origins.
+  uint64 checked_input_count = 7;
+}
+
+// Compact sealed author receipt for a verified published admission.
+message LocalCheckpointInputAuthor {
+  // Preserve the selected scratch namespace and its approval requirement.
+  bool physical = 1;
+  // BLAKE3 commitment to the complete selected author aggregate, exactly 32 bytes.
+  bytes root = 2;
+  // Exact selected immutable input count, including original derived hints.
+  uint64 contribution_count = 3;
+}
+
+// Local retirement-drain acknowledgement for one published native generation.
+message LocalCheckpointMaintenance {
+  // Exact physical checkpoint manifest; this receipt grants no shared authority.
+  string manifest_object_name = 1;
+  // Published, nonreusable writer-fence generation.
+  uint64 generation = 2;
+  // No due logical retirement work remained at the acknowledged local frontier.
+  bool complete = 3;
+  // Captured evaluation time, advanced only by a later durable observation floor.
+  uint64 evaluation_time_epoch_ms = 4;
+  // Canonical public SegmentRef body, or empty before this local device's first source.
+  bytes last_local_source = 5;
+  // Exact local device identity, including when no local source exists, 32 bytes.
+  bytes local_device = 6;
+}
+
+// Sealed root for a large device-local value; pages never grant shared authority.
+message LocalValueManifest {
+  // Exact unsealed logical value length.
+  uint64 length_bytes = 1;
+  // BLAKE3 of the complete logical value.
+  bytes content_hash = 2;
+  // BLAKE3 of each fixed-size page in ordinal order; the last page may be short.
+  repeated bytes page_hashes = 3;
+  // A 64 KiB..1 MiB original source uses a small root and one authenticated page.
+  bool single_page_source = 4;
+}
+
+// Device-local checkpoint of original byte authentication, never shared authority.
+message LocalValueScan {
+  // Keyed fence over the exact table, row key and sealed root bytes.
+  bytes source_fingerprint = 1;
+  // Next original page requiring authentication.
+  uint64 next_page = 2;
+  // Non-root BLAKE3 of the last page, or the complete single-page root hash.
+  bytes pending_hash = 3;
+  // Left subtrees of preceding complete pages, in descending subtree size.
+  repeated bytes hash_stack = 4;
+  // Exact page count captured from the authenticated root; inline values use one.
+  uint64 page_count = 5;
+  // Complete original hash matches; semantic and identity checks remain required.
+  bool complete = 6;
+}
+
+// Exact range in one source-fenced original local value.
+message LocalValueSpan {
+  // Inclusive logical offset in unsealed bytes.
+  uint64 offset_bytes = 1;
+  // Exact range length, including unknown authenticated fields.
+  uint64 length_bytes = 2;
+}
+
+// Bounded protobuf parser stack for nested length-delimited messages.
+message LocalProtobufFrame {
+  // Private schema kind interpreted by the containing parser cursor.
+  LocalProtobufFrameKind kind = 1;
+  // Next field key in this frame.
+  uint64 offset_bytes = 2;
+  // Exclusive enclosing length-delimited boundary.
+  uint64 end_bytes = 3;
+}
+
+// Discover selected original bytes and authenticate their VersionId incrementally.
+message LocalVersionScan {
+  // Exact local original root fence, shared with the preceding byte scan.
+  bytes source_fingerprint = 1;
+  // 1 fresh, 2 local envelope, 3 shared envelope, 4 identity hash, 5 complete.
+  LocalVersionScanPhase phase = 2;
+  // Small parser stack; no original body or repeated parent/unit arrays.
+  repeated LocalProtobufFrame frames = 3;
+  // Last selected epoch field in the local input.
+  LocalValueSpan key_epoch = 4;
+  // Validated final local epoch identity, exactly 32 bytes.
+  bytes epoch_identity = 5;
+  // Last selected author field in the local input.
+  LocalValueSpan author = 6;
+  // Validated final local author identity, exactly 32 bytes.
+  bytes author_identity = 7;
+  // Original carrier sequence.
+  uint64 sequence = 8;
+  // Original carrier publication instant.
+  uint64 time_epoch_ms = 9;
+  // Original carrier record ordinal.
+  uint32 ordinal = 10;
+  // Last selected exact IndexRecordBody bytes.
+  LocalValueSpan original_record = 11;
+  // Last selected exact VersionBody preimage.
+  LocalValueSpan preimage = 12;
+  // Position-aware BLAKE3 state using the VERSION_ID domain.
+  LocalBlake3State preimage_hash = 13;
+  // Expected identity when supplied, and the exact computed identity on completion.
+  bytes claimed_identity = 14;
+  // The shared envelope contained its original data message.
+  bool has_preimage = 15;
+  // Exactly one top-level IndexRecordBody variant was encountered.
+  bool record_seen = 16;
+  // Streamed original wire shape and final small semantic fields.
+  LocalVersionSemantics semantics = 17;
+  // Present only when scanning the selected input in a current entry.
+  LocalCurrentScan current = 18;
+  // Present only for an own wrapper; authenticated mutable protection at its root.
+  optional bool own_protected = 19;
+  // Known singular own-wrapper fields already encountered by the parser.
+  uint32 wrapper_seen_fields = 20;
+  // Known singular local-input fields already encountered by the parser.
+  uint32 input_seen_fields = 21;
+}
+
+// Bounded validation of derived current-entry fields around the original input.
+message LocalCurrentScan {
+  // Last selected entry kind; 1 PATH file, 2 PATH directory, 3 OBJECT.
+  optional LocalCurrentEntryKind kind = 1;
+  // A current_input message was present, including merged occurrences.
+  bool has_input = 2;
+  // Last validated other head; heads must be sorted, unique and exclude current.
+  bytes last_head = 3;
+  // Number of individually validated other heads.
+  uint64 head_count = 4;
+  // Head range awaiting an authenticated positional read.
+  LocalValueSpan pending_head = 5;
+  // Every materialized-path occurrence must contain valid UTF-8.
+  LocalUtf8Scan utf8 = 6;
+  // Last selected optional materialized-path range.
+  LocalValueSpan materialized_path = 7;
+  // Validated final optional materialized path.
+  optional string materialized_path_value = 8;
+  // Local framing, heads and final path complete; kind checks also need semantics.
+  bool complete = 9;
+  // Optional historical target whose membership is checked in the head stream.
+  bytes watched_identity = 10;
+  // Accumulated membership, usable only after complete original validation.
+  bool watched_head = 11;
+}
+
+// UTF-8 validation of every known string occurrence, including overwritten ones.
+message LocalUtf8Scan {
+  // Exact original string range.
+  LocalValueSpan source = 1;
+  // Original string bytes already examined.
+  uint64 processed_bytes = 2;
+  // At most three trailing bytes of an incomplete UTF-8 scalar.
+  bytes pending_input = 3;
+}
+
+// Bounded semantic projection; original parents and units stay in source pages.
+message LocalVersionSemantics {
+  // 1 fresh, 2 wire/field traversal, 3 complete.
+  LocalVersionSemanticsPhase phase = 1;
+  // Typed wire-shape frames, including unknown groups.
+  repeated LocalProtobufFrame frames = 2;
+  // Known string undergoing complete UTF-8 validation.
+  LocalUtf8Scan utf8 = 3;
+  // Last original file identity field.
+  LocalValueSpan file = 4;
+  // Validated final 16-byte file identity.
+  bytes file_identity = 5;
+  // Last original path field.
+  LocalValueSpan path = 6;
+  // Validated final canonical original path.
+  string path_value = 7;
+  // An OBJECT's valid empty path must not be confused with unread data.
+  bool path_complete = 8;
+  // 1 missing, 2 content, 3 tombstone, 4 directory; zero is invalid.
+  LocalVersionKind version_kind = 9;
+  // Original key of the last oneof run, for later reference iterators.
+  uint64 variant_start_bytes = 10;
+  // Derived plaintext total of the selected content.
+  uint64 size_bytes = 11;
+  // Last zigzag-encoded modification timestamp.
+  uint64 mtime_encoded = 12;
+  // Last selected executable value.
+  bool executable = 13;
+  // Last selected subtree identity.
+  LocalValueSpan subtree = 14;
+  // Independently completed selected fields avoid fragmented-page retry starvation.
+  bytes subtree_identity = 15;
+  // Last selected content type, after all occurrences passed UTF-8 validation.
+  LocalValueSpan content_type = 16;
+  // Presence distinguishes an examined empty string from an unread field.
+  optional string content_type_value = 17;
+  // Validated small ContentBody with size zero and no units; totals validate later.
+  bytes content_projection = 18;
+  // Exact original parent count, without storing parent arrays.
+  uint64 parent_count = 19;
+  // Exact selected content unit count, without storing unit arrays.
+  uint64 unit_count = 20;
+  // Canonical small Attribute messages; selected key/value bytes total <=4096.
+  repeated bytes attributes = 21;
+  // Semantic invalidity in the current oneof run, cleared only on a run reset.
+  bool invalid_attributes = 22;
+  // Last key of the Attribute being traversed.
+  LocalValueSpan attribute_key = 23;
+  // Bounded current Attribute key already read from its selected original range.
+  optional string attribute_key_value = 24;
+  // Last value of the Attribute being traversed.
+  LocalValueSpan attribute_value = 25;
+  // Bounded current Attribute value already read from its selected original range.
+  optional bytes attribute_value_bytes = 26;
+  // Final immutable namespace from VersionBody field 1.
+  NamespaceKind namespace_kind = 27;
+  // Last immutable raw key field in the original version.
+  LocalValueSpan object_key = 28;
+  // Validated final raw key, bounded to 1-1024 bytes.
+  bytes object_key_value = 29;
+  // Exact sum of the selected units' plaintext lengths during semantic traversal.
+  uint64 unit_plaintext_total_bytes = 30;
+  // Plaintext length of the unit currently being scanned.
+  optional uint32 unit_plaintext_length_bytes = 31;
+  // Last selected content-root Digest message.
+  LocalValueSpan content_root = 32;
+  // Final 32-byte content root read from its original range; empty without a root.
+  bytes content_root_value = 33;
+  // Number of content-reference branches seen in the selected run; exactly one is valid.
+  uint32 content_branches = 34;
+  // Last selected symbolic link flag from ContentBody field 6.
+  bool is_symlink = 35;
+}
+
+// Bounded VersionId hash state fed by the original raw-page traversal.
+message LocalBlake3State {
+  // Number of fully hashed 1024-byte BLAKE3 chunks, including a final short one.
+  uint64 next_chunk = 1;
+  // Exact ceiling of preimage bytes divided by 1024, with one for empty input.
+  uint64 chunk_count = 2;
+  // Last chunk chaining value, or the ordinary root for a single-chunk input.
+  bytes pending_hash = 3;
+  // Left subtrees of preceding complete chunks.
+  repeated bytes hash_stack = 4;
+  // Incomplete chunk, strictly less than 1024 bytes between page resumptions.
+  bytes pending_input = 5;
+  // Exact selected preimage prefix already consumed from original pages.
+  uint64 consumed_bytes = 6;
+  // Complete root matches the expected digest.
+  bool complete = 7;
+}
+
+// Fixed-width nonzero author hint count, independent of retained input volume.
+message LocalAuthorIndexCount {
+  // Exact number of stored immutable author contribution hints. A pack contributes
+  // one hint. Its unit tuples are resolved from the original catalogue.
+  fixed64 count = 1;
+  // Number of distinct unit hashes summed over the original pack catalogues.
+  fixed64 derived_unit_count = 2;
+}
+
+// Device-local frontier scalars, independent of checkpoint wire encoding.
+message LocalFrontierEntry {
+  // Highest accepted segment sequence.
+  uint64 sequence = 1;
+  // Exact BLAKE3 of that accepted segment.
+  bytes segment_hash = 2;
+  // Highest complete applied sequence.
+  uint64 applied_sequence = 3;
+  // Total original wire bytes through the accepted sequence.
+  fixed64 total_length_bytes = 4;
+}
+
+// Device-local metadata schema 1. These records never enter shared wire format 1.
+// The vault owns one metadata.redb, also holding the local content indices.
+message LocalUnlockSource {
+  // Exactly one independently managed local unlock source.
+  oneof source {
+    // Password-derived local key wrap.
+    LocalPasswordUnlock password = 1;
+    // Recovery-authority sealed local key wrap.
+    LocalRecoveryUnlock recovery = 2;
+    // External symmetric-key local wrap.
+    LocalSymmetricUnlock symmetric = 3;
+  }
+}
+
+// Password-derived key and wrapped local secrets.
+message LocalPasswordUnlock {
+  // Password derivation inputs, including raw salt bytes.
+  KdfParameters kdf = 1;
+  // Wrapped local secrets.
+  AeadCiphertext wrap = 2;
+}
+
+// Recovery recipient and sealed local secrets.
+message LocalRecoveryUnlock {
+  // X-Wing recovery recipient.
+  PublicKey recipient_public_key = 1;
+  // Sealed local secrets.
+  SealedBox wrap = 2;
+}
+
+// Symmetric-key wrap of local secrets.
+message LocalSymmetricUnlock {
+  // Wrapped local secrets.
+  AeadCiphertext wrap = 1;
+}
+
+// Encrypted reference metadata. The external secret is never stored here.
+message LocalCredentialReference {
+  // Exact configured resolver identity.
+  string source = 1;
+  // Exact name interpreted by that resolver.
+  string name = 2;
+}
+
+// Explicit local disable survives shared recovery-authority changes.
+message LocalUnlockPolicy {
+  // Removing the local recovery source prevents automatic re-registration.
+  bool recovery_disabled = 1;
+}
+
+// This device's gitignore-syntax local-only patterns, applied after the shared policy patterns.
+message LocalOnlyPatterns {
+  // One gitignore line each; later lines override earlier ones.
+  repeated string patterns = 1;
+}
+
+// One local-only file or directory. It is never part of the shared index.
+message LocalEntry {
+  // Exact stored vault path.
+  string path = 1;
+  // 1 is a file and 2 is a directory.
+  LocalEntryKind kind = 2;
+  // Exact 16-byte identity of this entry, used by open handles.
+  bytes entry_id = 3;
+  // Canonical ContentBody bytes of the single version of a file; absent for a directory.
+  bytes content_body = 4;
+  // Increases with every replacement of the content or move.
+  uint64 revision = 5;
+  // Creation time as Unix epoch milliseconds.
+  uint64 created_epoch_ms = 6;
+  // Units of a multi-unit file, checked against the body's content root; otherwise empty.
+  // Packed 36-byte entries: unit identity (32) then u32be plaintext length.
+  bytes units = 7;
+}
+
+// Path lookup row: the identity of the entry at one path.
+message LocalPathRef {
+  // Exact 16-byte entry identity.
+  bytes entry_id = 1;
+}
+
+// Directory child row.
+message LocalChild {
+  // Child name.
+  string name = 1;
+  // 1 is a file and 2 is a directory.
+  LocalEntryKind kind = 2;
+}
+
+// Device-local server cache policy; it never enters shared index records.
+message LocalServerCachePolicy {
+  // Exact 16-byte file identities, sorted and unique.
+  repeated bytes pinned_files = 1;
+  // Zero disables access-heat prefetch.
+  uint32 prefetch_max_files = 2;
+  // Missing ciphertext queued by access heat in one round.
+  uint64 prefetch_max_bytes = 3;
+  // Read heat expiration window in milliseconds.
+  uint64 heat_ttl_ms = 4;
+}
+
+// Sealed independent audit-stream cursor; numeric row keys disclose no event fields.
+message LocalAuditCursor {
+  // Highest durably assigned event sequence.
+  uint64 last_event_sequence = 1;
+  // Highest completed immutable audit segment sequence.
+  uint64 last_segment_sequence = 2;
+  // Complete previous segment BLAKE3, empty before the first segment.
+  bytes previous_hash = 3;
+  // Local disk quota charge for durable outbox events and row overhead.
+  uint64 outbox_length_bytes = 4;
+  // Encoded outbox payload bytes, including bounded per-event wire framing.
+  uint64 outbox_payload_bytes = 5;
+  // Recording time of the oldest event still in the outbox; absent when empty.
+  optional uint64 oldest_outbox_event_epoch_ms = 6;
+  // Physical immutable ciphertext bytes awaiting all-store acknowledgment.
+  uint64 spool_length_bytes = 7;
+  // Bytes reserved for admitted operations' commit and finish records.
+  uint64 reserved_length_bytes = 8;
+  // Highest contiguous segment acknowledged by all configured stores.
+  uint64 last_published_sequence = 9;
+  // Number of admitted operations without a durable finish.
+  uint64 pending_operations_count = 10;
+  // Last acknowledged sealed-denial window, for idempotent retry after a late barrier.
+  bytes last_denial_window_id = 11;
+  // Last acknowledged startup-loss summary, independently idempotent from denials.
+  bytes last_startup_gap_window_id = 12;
+}
+
+// Survives segment publication until an operation's unique finish is durable.
+message LocalAuditPending {
+  // Strict canonical AuditEvent bytes containing the last durable operation fact.
+  bytes event = 1;
+  // Remaining guaranteed event capacity for this admitted operation.
+  uint64 reserved_length_bytes = 2;
+  // Number of atomic business transactions proven committed.
+  uint64 commit_count = 3;
+  // Preferred committed file target, retained across post-commit maintenance.
+  optional bytes committed_file_id = 4;
+  // Exact created version when this operation publishes a content or metadata state.
+  optional bytes committed_version_id = 5;
+  // Known locality of the committed target; absent for a global control mutation.
+  optional bool committed_local_only = 6;
+  // Known length of the preferred immutable created version.
+  optional uint64 committed_version_size_bytes = 7;
+}
+
+// Persist the exact final ciphertext before any spool filesystem publication.
+message LocalAuditPrepared {
+  // Canonical a/ object name committing to payload.
+  string object_name = 1;
+  // Exact final physical signed ciphertext, retained unchanged across recovery.
+  bytes payload = 2;
+  // First covered outbox event sequence.
+  uint64 first_event_sequence = 3;
+  // Last covered outbox event sequence.
+  uint64 last_event_sequence = 4;
+  // Exact outbox bytes moved to the immutable spool.
+  uint64 event_length_bytes = 5;
+}
+
+// Retained only while the corresponding immutable ciphertext is unpublished.
+message LocalAuditSpool {
+  // Canonical immutable object name.
+  string object_name = 1;
+  // Final physical ciphertext length.
+  uint64 length_bytes = 2;
+  // Per-store acknowledgments; exactly 16 bytes per identity, unique and sorted.
+  repeated bytes acknowledged_stores = 3;
+  // Store-set snapshot at the final all-store acknowledgment, unique and sorted.
+  repeated bytes required_stores = 4;
+  // Durable permission to unlink the local copy after every required store confirmed.
+  bool publication_complete = 5;
+}
+
+// Device-local audit entry override. IDs are closed and documented in FORMAT.
+message LocalAuditMode {
+  // Entry IDs 1 through 12, in AuditEntryPoint declaration order.
+  LocalAuditEntryPoint entry = 1;
+  // 1 off, 2 best_effort, 3 required; zero and unknown values are invalid.
+  LocalAuditModeValue mode = 2;
+}
+// Finite sealed audit configuration, never a shared retention policy.
+message LocalAuditConfig {
+  // Unique overrides sorted by entry ID.
+  repeated LocalAuditMode modes = 1;
+  // Explicit event max bytes budget.
+  uint64 event_max_bytes = 2;
+  // Explicit queue max bytes budget.
+  uint64 queue_max_bytes = 3;
+  // Explicit spool max bytes budget.
+  uint64 spool_max_bytes = 4;
+  // Explicit spool warn bytes budget.
+  uint64 spool_warn_bytes = 5;
+  // Explicit segment max bytes budget.
+  uint64 segment_max_bytes = 6;
+  // Explicit segment max age ms budget.
+  uint64 segment_max_age_ms = 7;
+  // Explicit flush timeout ms budget.
+  uint64 flush_timeout_ms = 8;
+  // Explicit shutdown timeout ms budget.
+  uint64 shutdown_timeout_ms = 9;
+  // Explicit audit retention in milliseconds, one day to 36,500 days.
+  uint64 audit_retention_ms = 10;
+}
+
+// Discardable encrypted query snapshot with bounded lifetime and storage.
+message LocalAuditQuerySnapshot {
+  // Creation time used only for cache expiry, never stream order.
+  uint64 created_epoch_ms = 1;
+  // Canonical AuditEvent bytes after full signature and chain verification.
+  repeated bytes events = 2;
+  // Per-device coverage, including an explicitly missing retained prefix.
+  repeated LocalAuditQueryCoverage coverage = 3;
+}
+
+// Coverage of one verified, contiguous retained device stream.
+message LocalAuditQueryCoverage {
+  // Actual verified author DeviceId bytes.
+  bytes device_id = 1;
+  // First observed segment; greater than one means an unverified missing prefix.
+  uint64 first_segment_sequence = 2;
+  // Last observed segment; does not prove the remote tail is complete.
+  uint64 last_segment_sequence = 3;
+  // First observed event in the retained stream.
+  uint64 first_event_sequence = 4;
+  // Last observed event in the retained stream.
+  uint64 last_event_sequence = 5;
+}
+
+// Conservative per-store retention observation; independent of file history and spool.
+message LocalAuditRetentionObservation {
+  // Canonical immutable audit object identity, authenticated before observation.
+  string object_name = 1;
+  // Exact configured store identity.
+  bytes store_id = 2;
+  // First local observation; collection never trusts an author's old clock alone.
+  uint64 first_seen_epoch_ms = 3;
+}
+
+// Bounded retention observation progress; never a signature or chain trust anchor.
+message LocalAuditRetentionScan {
+  // Canonical object after which the next observation page begins; absent restarts a sweep.
+  optional bytes after_object_name = 1;
+}
+
+// One complete original input, without a duplicate decoded version projection.
+message LocalVersionInput {
+  // Exact 32-byte epoch identity.
+  bytes key_epoch = 1;
+  // Exact 32-byte author identity, except in a compact current input.
+  // A compact current input stores the 16-byte segment hash prefix here.
+  // Its key_epoch and sequence fields are absent.
+  bytes author = 2;
+  // Original author-chain sequence.
+  uint64 sequence = 3;
+  // Original publication instant, in Unix epoch milliseconds.
+  uint64 time_epoch_ms = 4;
+  // Original IndexRecordBody bytes, including unknown authenticated fields.
+  bytes original_record = 5;
+  // Exact record position in the original signed segment, including batch parts.
+  uint32 ordinal = 6;
+  // Resolved units of a multi-unit version, checked against its content root; otherwise empty.
+  // Packed 36-byte entries: unit identity (32) then u32be plaintext length.
+  bytes units = 7;
+}
+
+// The selected original input and the derived view of one shared identity.
+message LocalCurrentEntry {
+  // 1 is a PATH file, 2 is a PATH directory, 3 is an OBJECT.
+  // Retained even when current is a tombstone.
+  LocalCurrentEntryKind kind = 1;
+  // The sole persistent copy of the selected original version input.
+  LocalVersionInput current_input = 2;
+  // Other current heads, sorted and unique; excludes the selected input.
+  repeated bytes other_heads = 3;
+  // Absent when the derived path equals the selected original input's path.
+  optional string materialized_path = 4;
+}
+
+// Deterministic comparison facts, separate from the retained replay witness.
+message LocalVersionComparison {
+  // Exact 32-byte index epoch of the authenticated source.
+  bytes key_epoch = 1;
+  // Exact 32-byte original author identity.
+  bytes author = 2;
+  // Exact original author-chain sequence.
+  uint64 sequence = 3;
+  // Original signed record commit time, in Unix epoch milliseconds.
+  uint64 time_epoch_ms = 4;
+  // Exact record ordinal in that signed source.
+  uint32 ordinal = 5;
+}
+
+// Logical point lookup from VersionId to its sole current or historical input.
+// Common locations use the authenticated group framing in LOCAL-FORMAT.md section 2.2 and section 5.
+message LocalVersionLocation {
+  // Exact 16-byte owning file identity.
+  bytes file_id = 1;
+  // Whether the input is part of the current accepted projection.
+  bool active = 2;
+  // Whether the input is inline in entries rather than in versions.
+  bool current = 3;
+  // Replay provenance is in versions[file16 | version32 | 01], not this header.
+  // The slot's original_record is empty only when it reuses the selected record.
+  bool has_archived_input = 4;
+  // Number of distinct retained child edges, including inactive original inputs.
+  uint64 children_count = 5;
+  // Number of accepted own unpublished record sources protecting this version.
+  uint64 unpublished_source_count = 6;
+  // Whether this active content version owns its complete unit occurrence set.
+  bool shared_references_held = 7;
+  // Number of retained retirement proposal edges naming this version.
+  uint64 retirement_source_count = 8;
+  // Retired cleanup owns the remaining suffix; active held ownership is false.
+  // Ordinals below this cursor have already released their exact occurrences.
+  optional uint64 shared_release_next_ordinal = 9;
+  // Present only when the minimum qualified source differs from the replay witness.
+  LocalVersionComparison comparison_source = 10;
+}
+
+// An original own unpublished record source, independent of version projection.
+message LocalUnpublishedVersion {
+  // Exact original version and its immutable own carrier position.
+  LocalVersionInput input = 1;
+  // Immutable creation hint; current protection is in LocalUnpublishedSourceState.
+  bool protected = 2;
+}
+
+// Small mutable state bound to one exact immutable own original source root.
+message LocalUnpublishedSourceState {
+  // Exact original version identity.
+  bytes version_id = 1;
+  // Derived accepted-source protection, atomically paired with its reverse row.
+  bool protected = 2;
+  // Authenticated physical original root identity, including its position.
+  bytes source_fingerprint = 3;
+}
+
+// Inactive reconstruction reset, with policy roots replaced in one transaction.
+message LocalCheckpointControlPreparation {
+  // Exact policy/cache/own/pack preparation registry.
+  bytes layout_hash = 1;
+  // Step index 0 through 13.
+  uint32 stage = 2;
+  // Exclusive processed key in this stage, including present-empty.
+  optional bytes after_key = 3;
+  // Captured policy and order root cardinalities.
+  repeated uint64 source_policy_counts = 4;
+  // Reclaimed policy and order scalar rows.
+  repeated uint64 reclaimed_policy_counts = 5;
+  // Deleted policy/order/cache rows, including already absent fixed keys only when present.
+  uint64 cleared_row_count = 6;
+  // Original own source rows visited, including sequence summaries.
+  uint64 visited_own_row_count = 7;
+  // Own protection pairs actually deactivated.
+  uint64 deactivated_own_source_count = 8;
+  // Pack slot rows visited without changing identities or ranges.
+  uint64 visited_pack_slot_count = 9;
+  // Previously active pack slots deactivated.
+  uint64 deactivated_pack_slot_count = 10;
+}
+
+// Private complete first-catalogue proof; no active pack admission is granted.
+message LocalCheckpointPackPublication {
+  // Exact original device/sequence/ordinal key.
+  bytes source_position = 1;
+  // Exact permanent signed carrier hash.
+  bytes source_hash = 2;
+  // First ordinary source sequence of the original atomic group.
+  uint64 group_first_sequence = 3;
+  // Original batch identity, absent for a single-source group.
+  bytes batch_id = 4;
+  // Original declared complete catalogue commitment.
+  bytes units_root = 5;
+  // Unique first-group units collected so far.
+  uint64 unit_count = 6;
+  // Exact disjoint range coverage has closed.
+  bool ranges_checked = 7;
+  // Hash-ordered commitment has closed.
+  bool verified = 8;
+}
+
+// One immutable original first-catalogue unit in two private orderings.
+message LocalCheckpointPackUnit {
+  // Unit identity.
+  bytes unit_hash = 1;
+  // Original offset in the immutable pack.
+  uint64 offset_bytes = 2;
+  // Exact nonzero ciphertext length.
+  uint32 length_bytes = 3;
+  // Original locator source position, never a selected carrier alias.
+  bytes source_position = 4;
+  // How the unit is encrypted.
+  LocalUnitEncryption encryption = 5;
+}
+
+// Read-only private catalogue preparation from the complete original union.
+message LocalCheckpointPackPreflight {
+  // Exact private root and pass registry.
+  bytes layout_hash = 1;
+  // Independent final authorization commitment captured from verified authority.
+  bytes authority_fingerprint = 2;
+  // Frozen complete original-union cardinality.
+  uint64 source_original_count = 3;
+  // 1 publications, 2 first units, 3 ranges, 4 commitments, 5 all locators, 6 complete.
+  LocalCheckpointPackPreflightPhase phase = 4;
+  // Exclusive completed original position in an original traversal.
+  optional bytes after_original_key = 5;
+  // Original being consumed one unit at a time.
+  bytes pending_original_key = 6;
+  // Next unit within that single bounded original.
+  uint64 next_unit_ordinal = 7;
+  // Exclusive completed pack identity in range/hash traversals.
+  optional bytes after_pack_id = 8;
+  // Current pack identity in a range/hash traversal.
+  bytes pending_pack_id = 9;
+  // Exclusive completed private unit key.
+  optional bytes after_unit_key = 10;
+  // Exact next expected offset during disjoint coverage validation.
+  uint64 next_offset_bytes = 11;
+  // Units consumed for the current range/hash pass.
+  uint64 processed_unit_count = 12;
+  // Bounded current hash computation, present only in the commitment pass.
+  LocalBlake3State catalogue_hash = 13;
+  // Exact collected owner publications.
+  uint64 publication_count = 14;
+  // Exact unique first-catalogue unit rows in each ordering.
+  uint64 unit_count = 15;
+  // Complete verified commitments.
+  uint64 verified_catalogue_count = 16;
+  // Authorized original locator units checked against their complete catalogue.
+  uint64 checked_locator_unit_count = 17;
+}
+
+// Bounded native installation of previously closed immutable catalogue proofs.
+message LocalCheckpointPackInstallation {
+  // Exact projection and progress registry.
+  bytes layout_hash = 1;
+  // Independent verified final authority commitment.
+  bytes authority_fingerprint = 2;
+  // 1 installing, 2 complete; zero is invalid.
+  LocalCheckpointPackInstallationPhase phase = 3;
+  // Exclusive last completely installed original pack identity.
+  optional bytes after_pack_id = 4;
+  // Current pack; its slot remains inactive until all ranges are present.
+  bytes pending_pack_id = 5;
+  // Nonzero intern assigned to the current exact identity.
+  uint64 pending_intern_id = 6;
+  // Exclusive last installed unit hash, including a real all-zero hash.
+  optional bytes after_unit_hash = 7;
+  // Original first-catalogue units consumed for the current pack.
+  uint64 pending_unit_count = 8;
+  // Complete owner publications installed through the common terminal factory.
+  uint64 installed_catalogue_count = 9;
+  // All original first-catalogue units visited, including exact ranges.
+  uint64 visited_unit_count = 10;
+  // Newly allocated exact intern identities.
+  uint64 allocated_intern_count = 11;
+  // Newly created owner slot rows.
+  uint64 created_slot_count = 12;
+  // Newly installed immutable locator rows.
+  uint64 created_locator_count = 13;
+  // Frozen Packs, PackIds, PackSlots and PackLocators cardinalities.
+  repeated uint64 source_row_counts = 14;
+  // Frozen global intern allocation high-water mark.
+  uint64 source_intern_highwater = 15;
+  // Exact complete preflight catalogue count.
+  uint64 publication_count = 16;
+}
+
+// Resumable member projection from independently verified final original authority.
+message LocalCheckpointMembers {
+  // Independent final authority commitment, never a replacement admission proof.
+  bytes authority_fingerprint = 1;
+  // 1 installing, 2 complete; zero is invalid.
+  LocalCheckpointMembersPhase phase = 2;
+  // Exclusive last installed DeviceId; empty before the first row.
+  optional bytes after_device = 3;
+  // Exact verified final membership cardinality, including revoked history.
+  uint64 member_count = 4;
+  // Exact installed prefix cardinality.
+  uint64 installed_member_count = 5;
+}
+
+// Actual original effects, separate from the frozen admitted SeenFrontier.
+message LocalCheckpointExecution {
+  // Persistent native snapshot of all prepared roots before the first effect.
+  uint64 base_savepoint_id = 1;
+  // Independent verified final authority commitment.
+  bytes authority_fingerprint = 2;
+  // 1 original records, 2 final targets, 3 local namespace, 4 complete.
+  LocalCheckpointExecutionPhase phase = 3;
+  // Next causal source output position, never an admission frontier.
+  uint64 next_source_index = 4;
+  // Exact source-order cardinality captured before execution.
+  uint64 source_count = 5;
+  // Last complete ordinal as four big-endian bytes, including a real zero ordinal.
+  optional bytes after_record_ordinal = 6;
+  // Exact complete original-union cardinality.
+  uint64 original_count = 7;
+  // Complete original records visited, including retained inactive inputs.
+  uint64 visited_original_count = 8;
+  // Successful selected version carriers, including aliases.
+  uint64 accepted_version_count = 9;
+  // Exact own device for unpublished source protection.
+  bytes own_device = 10;
+  // Frozen local retirement evaluation instant; never a shared merge clock.
+  uint64 evaluation_time_epoch_ms = 11;
+  // Last complete version identity in final target refresh.
+  optional bytes after_version_id = 12;
+  // Last visited local entry identity in the final namespace closure.
+  optional bytes after_local_entry_id = 13;
+  // Exact local entry cardinality in the pinned prepared base.
+  uint64 local_entry_count = 14;
+  // Local entries checked against the final shared namespace.
+  uint64 visited_local_entry_count = 15;
+  // Conflicting local entries removed with their exact occurrence ownership.
+  uint64 removed_local_entry_count = 16;
+  // One pending original whose previously retained children are counted first.
+  LocalCheckpointChildCount child_count = 17;
+  // One exact original with resumable parent and occurrence effects.
+  LocalCheckpointVersionRetention retention = 18;
+  // One fenced original's bounded byte, semantic and reference positions.
+  LocalCheckpointOriginalInput original_input = 19;
+}
+
+// Private merged-source acquisition; completion never grants shared authority.
+message LocalCheckpointOriginalInput {
+  // Exact device/sequence/ordinal source key, 44 bytes.
+  bytes source_position = 1;
+  // Exact scheduled source hash, 32 bytes.
+  bytes source_hash = 2;
+  // 1 fixed wrapper metadata, 2 authentication and identity, 3 complete.
+  LocalCheckpointOriginalInputPhase phase = 3;
+  // Captured original epoch identity, 32 bytes after metadata closure.
+  bytes key_epoch = 4;
+  // Exact original commit time, never a local observation clock.
+  uint64 committed_epoch_ms = 5;
+  // Captured complete-source eligibility; not an authorization capability.
+  bool eligible = 6;
+  // Exact encoded original record range within the immutable source.
+  LocalValueSpan original_record = 7;
+  // Exact first original variant field; full record validation remains required.
+  uint32 record_kind = 8;
+  // Physical root fence and bounded complete-source byte authentication.
+  LocalValueScan source = 9;
+  // Version discovery, semantics and identity hashing for variant two.
+  LocalVersionScan version = 10;
+  // Parent/unit positions consumed with the retained occurrence effects.
+  LocalReferenceScan references = 11;
+}
+
+// Private original retention, preceding final shared head projection.
+message LocalCheckpointVersionRetention {
+  // Exact merged original device/sequence/ordinal key, 44 bytes.
+  bytes source_position = 1;
+  // Exact retained version identity, 32 bytes.
+  bytes version_id = 2;
+  // Canonical captured location commitment, or empty for a missing header.
+  bytes location_hash = 3;
+  // 1 retirement sources, 2 parents, 3 units, 4 replacement, 5 complete.
+  LocalCheckpointVersionRetentionPhase phase = 4;
+  // Exact authenticated original parent cardinality.
+  uint64 parent_count = 5;
+  // Exact authenticated original content occurrence cardinality.
+  uint64 unit_count = 6;
+  // First parent ordinal not yet individually checked and retained.
+  uint64 next_parent_ordinal = 7;
+  // First unit ordinal not yet individually checked or acquired.
+  uint64 next_unit_ordinal = 8;
+  // Captured independently authorized and type-compatible selection.
+  bool selected = 9;
+  // Whether this identity already had an active selected input.
+  bool was_active = 10;
+  // Exact child count from the header or completed child scan.
+  uint64 children_count = 11;
+  // Exact retirement-source cardinality, streamed if the header was missing.
+  uint64 retirement_source_count = 12;
+  // Last counted retirement identity, or empty before the first edge.
+  optional bytes after_retirement_id = 13;
+  // Complete immutable original record-body BLAKE3 hash, 32 bytes.
+  bytes original_record_hash = 14;
+  // Current input/archive replacement, bounded independently of body effects.
+  LocalValueReplacement replacement = 15;
+  // Current output slot in the deterministic input-storage plan.
+  uint32 replacement_target_index = 16;
+  // Optional physical merged-source fence captured with the complete original.
+  bytes source_fingerprint = 17;
+}
+
+// Private resumable replacement of one original input or archive value.
+message LocalValueReplacement {
+  // Exact versions-table destination key, at most 128 bytes.
+  bytes destination_key = 1;
+  // False deletes the value after validating its old pages.
+  bool new_present = 2;
+  // Complete canonical replacement plaintext length.
+  uint64 new_length_bytes = 3;
+  // Complete replacement plaintext BLAKE3, or empty for deletion.
+  bytes new_content_hash = 4;
+  // 1 old validation, 2 new pages, 3 root switch, 4 old cleanup, 5 complete.
+  LocalValueReplacementPhase phase = 5;
+  // The old root or its absence was captured.
+  bool old_captured = 6;
+  // Whether the captured old destination existed.
+  bool old_present = 7;
+  // Raw validation bound to the canonical private root commitment.
+  LocalValueScan old_source = 8;
+  // Captured authenticated old manifest, absent for an inline/missing value.
+  LocalValueManifest old_manifest = 9;
+  // Exact hashes of the new pages already written.
+  repeated bytes new_page_hashes = 10;
+  // First new page not yet written.
+  uint64 next_page = 11;
+  // First old page not yet checked and deleted after the root switch.
+  uint64 next_old_page = 12;
+  // The complete validated old plaintext already equals the replacement.
+  bool unchanged = 13;
+  // Canonical published root commitment, empty for deletion.
+  bytes published_fingerprint = 14;
+  // Captured old plaintext BLAKE3, empty before capture or for absence.
+  bytes old_content_hash = 15;
+  // Captured old plaintext length.
+  uint64 old_length_bytes = 16;
+}
+
+// Private, source-bound count before installing a previously unknown parent.
+message LocalCheckpointChildCount {
+  // Exact parent version identity, 32 bytes.
+  bytes version_id = 1;
+  // Exact merged original device/sequence/ordinal key, 44 bytes.
+  bytes source_position = 2;
+  // Last counted child identity, 32 bytes or empty before the first edge.
+  optional bytes after_child_id = 3;
+  // Exact number of individually authenticated retained child edges.
+  uint64 processed_child_count = 4;
+  // The terminal edge boundary was checked in a separate bounded operation.
+  bool complete = 5;
+}
+
+// Private execution cursor for one own unpublished source, never active authority.
+message LocalCheckpointOwnActivation {
+  // Exact local device, 32 bytes.
+  bytes device = 1;
+  // Exact causal source being closed.
+  uint64 sequence = 2;
+  // Last complete ordinal as four big-endian bytes, including ordinal zero.
+  optional bytes after_ordinal = 3;
+  // Captured immutable own-original source cardinality, bounded by the segment byte budget.
+  uint64 source_count = 4;
+  // Complete original carriers checked and individually activated.
+  uint64 processed_source_count = 5;
+  // Exact pending sequence/ordinal position, 12 bytes, or empty.
+  bytes current_source = 6;
+  // Captured mutable protection state while its immutable original is checked.
+  bool current_was_protected = 7;
+  // Captured accepted-source membership, rechecked before the count/marker effect.
+  bool current_accepted = 8;
+  // Complete bounded original/page/parent/unit validation state.
+  LocalOwnInput input = 9;
+  // All captured original carriers and the exact terminal boundary were checked.
+  bool complete = 10;
+}
+
+// One namespace contender; the key includes its identity, never an identity array.
+message LocalNamespaceEntry {
+  // Exact canonical immediate child name.
+  string name = 1;
+  // 1 is a file and 2 is an explicit directory.
+  LocalEntryKind kind = 2;
+}
+
+// One content occurrence. Its key binds unit, origin, owner and ordinal.
+message LocalUnitReference {
+  // 1 is a shared version occurrence; 2 is a local-only entry occurrence.
+  LocalUnitReferenceKind kind = 1;
+}
+
+// Persistent protection reasons; runtime read pins never enter this row.
+message LocalProtectionCount {
+  // Owned local-only occurrences, changed in the entry's metadata transaction.
+  uint32 local_only_count = 1;
+}
+
+// Resumable input/protection/proposal verification and retired suffix cleanup.
+message LocalRetirementEvaluation {
+  // Exact owning retirement_work key, including its immutable proposal and phase.
+  bytes work_key = 1;
+  // Exact target ordinal in the owning proposal, or zero for rejection work.
+  uint64 target_ordinal = 2;
+  // Device whose unpublished work determines local protection.
+  bytes device = 3;
+  // Captured local evaluation time, bounded by the durable observation.
+  uint64 observed_epoch_ms = 4;
+  // Sealed source count when the retained target location exists.
+  optional uint64 source_count = 5;
+  // Number of individually validated proposal edges in completed pages.
+  uint64 processed_source_count = 6;
+  // Exclusive last validated proposal identity in target-edge order.
+  bytes last_proposal = 7;
+  // Captured local protection, invalidated with relevant source changes.
+  bool protected = 8;
+  // Canonical RetiredVersion protobuf bytes for the earliest eligible proposal.
+  optional bytes candidate_retirement = 9;
+  // Incomplete or completed local protection verification for this target.
+  LocalRetirementProtection protection = 10;
+  // Bounded verification of this target's parent and unit occurrence rows.
+  LocalReferenceScan input_scan = 11;
+  // All proposals are verified; a pending retired suffix may now be consumed.
+  bool sources_complete = 12;
+  // Byte authentication precedes original decoding and all effect candidates.
+  LocalValueScan input_bytes = 13;
+  // Selected original envelope, VersionId and bounded small semantic fields.
+  LocalVersionScan input_version = 14;
+  // Position-only traversal for bounded retired occurrence release pages.
+  LocalReferenceScan release_scan = 15;
+  // Source-fenced related current entry for a historical target's protection.
+  LocalRelatedCurrent related_current = 16;
+}
+
+// A related current entry is never trusted from its selected-identity hint alone.
+message LocalRelatedCurrent {
+  // 1 fresh, 2 absent, 3 validation in progress, 4 fully validated.
+  LocalRelatedCurrentPhase phase = 1;
+  // Original target's owning file, exactly 16 bytes.
+  bytes file_id = 2;
+  // Historical target whose head membership is examined, exactly 32 bytes.
+  bytes target_id = 3;
+  // Exact related sealed-root fence; empty only for an absent entry.
+  bytes source_fingerprint = 4;
+  // Bounded identity discovery used only to select the full validation target.
+  LocalVersionScan discovery = 5;
+  // Complete original-byte authentication, sharing the due writer allowance.
+  LocalValueScan input_bytes = 6;
+  // Complete selected original and current-entry metadata validation.
+  LocalVersionScan input_version = 7;
+  // Original parent/unit semantics and exact ownership closure.
+  LocalReferenceScan input_scan = 8;
+  // Discovered claimed identity, authenticated by input_version before effects.
+  bytes selected_identity = 9;
+  // Validated selected/other-head membership; false while incomplete or absent.
+  bool protected = 10;
+}
+
+// Original bytes/identity are authenticated before advancing these references.
+message LocalReferenceScan {
+  // Next original parent ordinal requiring its retained edge check.
+  uint64 parent_ordinal = 1;
+  // Next content unit ordinal requiring its exact ownership check.
+  uint64 unit_ordinal = 2;
+  // Both original reference lists have been completely verified.
+  bool complete = 3;
+  // Source-position iterator for streamed target parents and units.
+  LocalOriginalReferences original = 4;
+}
+
+// Bounded reference traversal of an already authenticated VersionBody.
+message LocalOriginalReferences {
+  // 1 fresh, 2 parents, 3 units, 4 complete; zero is invalid.
+  LocalOriginalReferencesPhase phase = 1;
+  // Root/content/unknown-group positions; no original arrays are copied.
+  repeated LocalProtobufFrame frames = 2;
+  // At most one original parent digest or UnitRef under examination.
+  LocalOriginalOccurrence pending = 3;
+  // Checked plaintext sum of fully verified unit occurrences.
+  uint64 plaintext_total_bytes = 4;
+  // Optional authored parent ordinal explicitly required by a child edge.
+  optional uint64 watched_parent_ordinal = 5;
+  // Exact validated parent at that ordinal, without retaining the parent list.
+  bytes watched_parent = 6;
+}
+
+// Wire-merge state of one original parent or unit; opaque values use last-wins.
+message LocalOriginalOccurrence {
+  // Typed unit/digest/group frames.
+  repeated LocalProtobufFrame frames = 1;
+  // The original contains the required hash message.
+  bool has_hash = 2;
+  // Last merged unit hash or parent digest algorithm.
+  uint32 hash_algorithm = 3;
+  // Last merged digest value's original range.
+  LocalValueSpan hash = 4;
+  // Final plaintext unit length after protobuf uint32 truncation.
+  uint32 plaintext_length_bytes = 5;
+  // Independently completed small fields avoid fragmented-page starvation.
+  bytes hash_value = 6;
+}
+
+// Cursor over exact own unpublished reverse rows for one version.
+message LocalRetirementUnpublishedScan {
+  // Expected sealed number of protected original own carriers.
+  uint64 source_count = 1;
+  // Number of fully validated reverse/source pairs.
+  uint64 processed_source_count = 2;
+  // Exclusive last own sequence and ordinal, encoded as u64be and u32be.
+  bytes last_source = 3;
+  // Own sequence/ordinal whose separate original is still being authenticated.
+  bytes current_source = 4;
+  // Source-fenced original byte, identity and reference closure for that pair.
+  LocalOwnInput input = 5;
+}
+
+// An own publication original is independent of the selected version carrier.
+message LocalOwnInput {
+  // Exact version-location fence, checked before every resume or complete reuse.
+  bytes location_fingerprint = 1;
+  // Complete raw LocalUnpublishedVersion authentication.
+  LocalValueScan input_bytes = 2;
+  // Wrapped original identity, native small semantics and own protected flag.
+  LocalVersionScan input_version = 3;
+  // Authored parent/unit semantics and exact ownership closure.
+  LocalReferenceScan input_scan = 4;
+}
+
+// Native proposal fields without its repeated target array.
+message LocalProposalMetadata {
+  // Exact authenticated materialized proposal identity.
+  bytes identity = 1;
+  // Exact original publisher identity.
+  bytes author = 2;
+  // Explicit or policy reason, positive 31-bit open enum value (1..=2^31-1).
+  uint32 reason = 3;
+  // Captured grace start, in Unix epoch milliseconds.
+  uint64 pending_since_epoch_ms = 4;
+  // Captured cancellation window in milliseconds.
+  uint64 grace_ms = 5;
+  // Original publisher sequence.
+  uint64 sequence = 6;
+  // Original publication instant, in Unix epoch milliseconds.
+  uint64 time_epoch_ms = 7;
+  // Captured local content margin in milliseconds.
+  uint64 local_drop_margin_ms = 8;
+  // Captured store content delay in milliseconds.
+  uint64 store_gc_delay_ms = 9;
+}
+
+// One native merged digest/public-key value; no target array is retained.
+message LocalProposalDigest {
+  // Last native algorithm scalar, including uint32 truncation.
+  uint32 algorithm = 1;
+  // Last opaque value field's exact range.
+  LocalValueSpan value = 2;
+  // At most 32 bytes, including a partial value crossing a page boundary.
+  bytes cached_value = 3;
+}
+
+// Source-fenced complete proposal authentication and one monotone target seek.
+message LocalProposalScan {
+  // 1 fresh, 2 native fields/targets, 3 raw hash, 4 complete.
+  LocalProposalScanPhase phase = 1;
+  // Requested proposal identity, exactly 32 bytes after initialization.
+  bytes proposal_identity = 2;
+  // Complete local value authentication, including unknown bytes.
+  LocalValueScan input_bytes = 3;
+  // Bounded row/application/digest/group parser frames.
+  repeated LocalProtobufFrame frames = 4;
+  // All final native metadata fields, never a stripped RetirementStateRow.
+  LocalProposalMetadata metadata = 5;
+  // Native merged top-level identity.
+  LocalProposalDigest identity = 6;
+  // Native merged top-level publisher key.
+  LocalProposalDigest author = 7;
+  // At most one repeated target under examination.
+  LocalProposalDigest pending_target = 8;
+  // Count of completely validated canonical target identities.
+  uint64 target_count = 9;
+  // Last validated target, for strict order and omission checks.
+  bytes last_target = 10;
+  // 1 requests an authored target ordinal; 2 requests exact target membership.
+  optional LocalProposalRequestKind request_kind = 11;
+  // Requested original ordinal when request_kind is 1.
+  uint64 requested_ordinal = 12;
+  // Requested exact identity when request_kind is 2.
+  bytes requested_target = 13;
+  // Validated requested identity, empty when absent or unfinished.
+  bytes selected_target = 14;
+  // Authored ordinal of the selected identity, absent until witnessed.
+  optional uint64 selected_ordinal = 15;
+  // Offset immediately after the selected target's original field.
+  uint64 selected_next_offset_bytes = 16;
+  // Target index encountered during a certificate-backed positional seek.
+  uint64 seek_ordinal = 17;
+  // Requested seek is complete; complete raw and native fields are still needed.
+  bool seek_complete = 18;
+  // Seen singular fields in the authenticated proposal row.
+  uint32 row_seen_fields = 19;
+  // Seen singular fields in the current digest or public-key message.
+  uint32 nested_seen_fields = 20;
+}
+
+// Mandatory proposal target slot; absence cannot mean an unrejected target.
+message LocalRetirementTarget {
+  // Permanent outcome bit in the proposal's mandatory authenticated target slot.
+  bool rejected = 1;
+}
+
+// One original materialized cancellation, retaining native field merge state.
+message LocalControlCancellation {
+  // Present only after a publisher message was encountered.
+  LocalProposalDigest author = 1;
+  // Last original source sequence scalar.
+  uint64 sequence = 2;
+  // Last original publication instant in Unix epoch milliseconds.
+  uint64 time_epoch_ms = 3;
+}
+
+// Complete cancellation/outcome authentication and one rejected-target seek.
+message LocalRetirementControlScan {
+  // 1 fresh, 2 native fields, 3 complete raw hash, 4 complete.
+  LocalRetirementControlScanPhase phase = 1;
+  // 1 cancellation list, 2 sorted rejected-target set.
+  optional LocalRetirementControlKind kind = 2;
+  // Exact owning proposal identity, never an array of proposals.
+  bytes proposal_identity = 3;
+  // Source-fenced raw bytes including every unknown field.
+  LocalValueScan input_bytes = 4;
+  // Bounded list/cancellation/key/digest/unknown-group frames.
+  repeated LocalProtobufFrame frames = 5;
+  // At most one cancellation message in progress.
+  LocalControlCancellation cancellation = 6;
+  // At most one rejected target digest in progress.
+  LocalProposalDigest rejected_target = 7;
+  // Number of completely validated original records.
+  uint64 record_count = 8;
+  // Minimum original cancellation time; absence differs from a real zero.
+  optional uint64 minimum_time_epoch_ms = 9;
+  // Last rejected identity, proving strict set order and the upper bound.
+  bytes last_target = 10;
+  // Exact rejected-target membership request, present only for kind 2.
+  bytes requested_target = 11;
+  // The requested membership has been fully resolved.
+  bool query_complete = 12;
+  // Validated membership, usable only with a complete raw/native certificate.
+  bool found = 13;
+  // Last witnessed identity at or below the current membership request.
+  bytes anchor_target = 14;
+  // Original ordinal of that witness, absent before a qualifying identity.
+  optional uint64 anchor_ordinal = 15;
+  // Source offset immediately after that witness's original field.
+  uint64 anchor_next_offset_bytes = 16;
+  // Original ordinal encountered by a certificate-backed seek.
+  uint64 seek_ordinal = 17;
+  // Singular fields encountered in the current cancellation.
+  uint32 cancellation_seen_fields = 18;
+  // Singular fields encountered in the current publisher or target digest.
+  uint32 nested_seen_fields = 19;
+}
+
+// Local protection subphases, never an authorization to delete shared data.
+message LocalRetirementProtection {
+  // 1 verifies the target's own sources, 2 its children, and 3 is complete.
+  LocalRetirementProtectionPhase phase = 1;
+  // Expected retained child count when the target location exists.
+  optional uint64 children_count = 2;
+  // Number of fully validated children and their own sources.
+  uint64 processed_child_count = 3;
+  // Exclusive last completely verified child VersionId.
+  bytes last_child = 4;
+  // Child whose original references and own sources precede last_child advance.
+  bytes current_child = 5;
+  // Target or current-child source cursor; absent between children.
+  LocalRetirementUnpublishedScan unpublished_scan = 6;
+  // Accumulated protection, published only after this subphase completes.
+  bool protected = 7;
+  // Current child's original references, verified before its own carriers.
+  LocalReferenceScan child_input_scan = 8;
+  // Selected and optional archived child originals, before own-source checks.
+  LocalChildInput child_original = 9;
+}
+
+// Byte/source closure for one child; parent/unit positions remain in input_scan.
+message LocalChildInput {
+  // 1 fresh, 2 selected input, 3 archived input, 4 complete.
+  LocalChildInputPhase phase = 1;
+  // Child VersionId from the retained edge.
+  bytes child_id = 2;
+  // Parent whose original authored edge is required.
+  bytes parent_id = 3;
+  // Exact authored parent ordinal from the sealed edge.
+  uint64 parent_ordinal = 4;
+  // Exact fixed-size location-header source fence.
+  bytes location_fingerprint = 5;
+  // Selected original byte authentication.
+  LocalValueScan selected_bytes = 6;
+  // Selected original identity, semantics and current-entry metadata.
+  LocalVersionScan selected_version = 7;
+  // Optional separately authenticated replay-provenance slot.
+  LocalValueScan archived_bytes = 8;
+  // Full archived original or metadata-only fallback source.
+  LocalVersionScan archived_version = 9;
+  // Final archival input scalars and record presence have been discovered.
+  bool archived_metadata_complete = 10;
+  // The slot includes a distinct original_record rather than selecting fallback.
+  bool archived_full_input = 11;
+}
+
+// One current-policy ordering slot; its key binds time, author and sequence.
+message LocalRetentionPolicyOrder {
+  // BLAKE3 of the complete native PolicyPublication bytes in retention_policies.
+  bytes publication_hash = 1;
+}
+
+// Public authenticated winner metadata; no policy fields are copied here.
+message LocalRetentionPolicyWinner {
+  // Number of admitted native publication rows, counting each author/sequence once.
+  uint64 publication_count = 1;
+  // Exact complemented time/author/sequence key of the selected ordering slot.
+  bytes order_key = 2;
+  // Tag over count, key, authority, original input generation and the private selected-source hash.
+  bytes authentication_tag = 3;
+  // Expected source-set fingerprint derived independently from verified authority inputs.
+  bytes authority_fingerprint = 4;
+  // Actual immutable non-authority original input rows at complete admitting commit.
+  uint64 original_event_count = 5;
+}
+
+// One durable file cursor for incremental policy candidate evaluation.
+message LocalPolicyCandidateFile {
+  // Oldest admitted active version time, used only to schedule a future pass.
+  uint64 oldest_time_epoch_ms = 1;
+  // Scheduled queue deadline; absent means the file has no pending work.
+  optional uint64 next_due_epoch_ms = 2;
+  // Last completed descending time/identity position within this file.
+  bytes cursor = 3;
+  // Nonretired versions already counted before this cursor.
+  uint64 kept_version_count = 4;
+  // Earliest future eligibility encountered during this pass.
+  optional uint64 next_future_epoch_ms = 5;
+  // Monotonic local queue position so resumed files yield to other due work.
+  uint64 queue_position = 6;
+}
+
+// A policy change rebuilds file deadlines in bounded, resumable pages.
+message LocalPolicyCandidateSweep {
+  // Last completed FileId; empty starts at the first native entry.
+  optional bytes after_file_id = 1;
+}
+
+// Committed local occurrence source fence, never shared authority.
+message LocalReferenceSourceGeneration {
+  // Nonzero committed generation for ordinary point work.
+  uint64 generation = 1;
+}
+
+// Durable copy/switch progress for a derived metadata projection.
+message LocalCompactionJournal {
+  // 1 rebuilds authenticated content occurrence counts.
+  LocalCompactionKind kind = 1;
+  // 1 copying, 2 ready to switch, 3 complete.
+  LocalCompactionPhase phase = 2;
+  // Committed generation of the original occurrence source set.
+  uint64 source_generation = 3;
+  // Last consumed logical occurrence key, empty before the first row.
+  optional bytes after_key = 4;
+  // Incomplete final hash group, empty when no group is pending.
+  bytes pending_hash = 5;
+  // Total occurrences accumulated for the incomplete hash group.
+  uint32 pending_reference_count = 6;
+  // Local-only occurrences accumulated for the incomplete hash group.
+  uint32 pending_protection_count = 7;
+  // Authenticated occurrences copied so far.
+  uint64 scanned_occurrence_count = 8;
+  // Complete hash groups copied into staging tables.
+  uint64 validated_unit_count = 9;
+  // Unit row revision captured before staging begins.
+  uint64 unit_index_revision = 10;
+  // All occurrences are staged, the remaining active unit rows are being copied.
+  bool copying_unit_fields = 11;
+  // Exclusive cursor for unchanged unit rows, absent before the first hash.
+  optional bytes after_unit_hash = 12;
+  // Exact number of staged unit rows, including rows without references.
+  uint64 staged_unit_row_count = 13;
+}
+
+// Atomic local table publication and resumable retirement of the preceding trees.
+message LocalTableGeneration {
+  // Nonzero local generation, increased for each publication or staged discard.
+  uint64 generation = 1;
+  // Exact ordered active/staged/retired table-name registry digest, 32 bytes.
+  bytes layout_hash = 2;
+  // 1 has retired rows to reclaim; 2 has completed reclamation.
+  LocalTableGenerationPhase phase = 3;
+  // 1 published staged tables; 2 discarded an unfinished staged generation.
+  LocalTableGenerationAction action = 4;
+  // Index of the first retired tree not yet proved empty.
+  uint32 retired_table_index = 5;
+  // Exact retired row count at the atomic rename boundary.
+  uint64 retired_row_count = 6;
+  // Exact rows removed by committed bounded cleanup steps.
+  uint64 reclaimed_row_count = 7;
+}
+
+// Complete remote pack identity, interned once rather than once per unit.
+message LocalPackIdentity {
+  // Canonical 80-byte PackId: owner32, slot u64be, hash_alg u32be, hash32, length u32be.
+  bytes identity = 1;
+}
+
+// Scheme, key epoch and subtree shared by units of one pack group.
+message LocalUnitEncryption {
+  // Registered content encryption scheme.
+  uint32 scheme = 1;
+  // Exactly 32-byte key epoch.
+  bytes key_epoch = 2;
+  // Exactly 16-byte subtree; all zeros denote the root.
+  bytes subtree_id = 3;
+}
+
+// Native reverse lookup; the identity row must independently agree.
+message LocalPackInternRef {
+  // Nonzero device-local intern identity.
+  uint64 intern_id = 1;
+}
+
+// Device-local slot preparation; open slots grant no sharing or deletion authority.
+message LocalPackSlot {
+  // 1 is open, 2 published and 3 abandoned; terminal states cannot change.
+  LocalPackSlotState state = 1;
+  // Present after the exact ciphertext identity has been frozen.
+  optional uint64 prepared_pack_intern_id = 2;
+  // BLAKE3 root of the frozen canonical unit catalogue, exactly 32 bytes when prepared.
+  bytes units_root = 3;
+  // Full authenticated 80-byte identity when prepared or published.
+  bytes pack_identity = 4;
+  // Exact owner log position of a terminal proof; zero only while open.
+  uint64 publication_sequence = 5;
+  // Exact record ordinal of that terminal proof.
+  uint32 publication_ordinal = 6;
+  // BLAKE3 of the signed terminal proof carrier; empty only while open.
+  bytes publication_hash = 7;
+  // True only when the published proof is admitted by current authority.
+  bool active = 8;
+}
+
+// Locally committed original awaiting signed publication.
+message LocalPendingRecord {
+  // Complete original IndexRecordBody bytes, retained without rewriting.
+  bytes original_record = 1;
+  // Fixed original commit instant in Unix epoch milliseconds.
+  uint64 committed_epoch_ms = 2;
+}
+
+// Bounded publication tail; an empty tail retains its allocation high-water.
+message LocalPendingPublication {
+  // First live pending identity; zero for an empty tail.
+  fixed64 first_id = 1;
+  // Last allocated pending identity; committed identities are never reused.
+  fixed64 last_allocated_id = 2;
+  // Reserved next local segment position; not an accepted frontier.
+  uint64 planned_sequence = 3;
+  // Index-key epoch of the complete tail; empty only for an empty tail.
+  bytes key_epoch = 4;
+  // Live records, bounded by the encoded payload byte limit.
+  uint32 record_count = 5;
+  // Canonical nested signed-envelope bytes, at most 31 MiB.
+  uint64 payload_length_bytes = 6;
+  // Earliest local commit instant in Unix epoch milliseconds.
+  uint64 min_committed_epoch_ms = 7;
+  // Latest local commit instant in Unix epoch milliseconds.
+  uint64 max_committed_epoch_ms = 8;
+  // Ciphertext body bytes referenced by unsealed version records.
+  uint64 referenced_content_bytes = 9;
+}
+
+// Derived causal clock, sealed to its exact device/sequence Settings key.
+// It accelerates comparisons but cannot authenticate an unverified original source.
+message LocalSourceClock {
+  // Exact complete original segment hash, 32 bytes.
+  bytes source_hash = 1;
+  // Admitted base anchor digest; absent only for the pinned genesis segment.
+  Digest base_anchor = 2;
+  // Canonical public SegmentRef bodies, strictly ordered by device_id.
+  repeated SegmentRef author_list = 3;
+  // Canonical public SegmentAuthority body.
+  SegmentAuthority authority = 4;
+}
+
+// Device-local traversal path; seal before storage, never accept as remote proof.
+message LocalCheckpointCatalogueCursor {
+  // Exact vault whose authenticated catalogue pages were traversed.
+  bytes vault_id = 1;
+  // Canonical public CheckpointCatalogueReference captured at job creation.
+  bytes root = 2;
+  // Captured complete encrypted page budget.
+  uint64 page_max_bytes = 3;
+  // Captured maximum children per directory page.
+  uint32 fanout_max_count = 4;
+  // Captured maximum root-to-leaf directory depth.
+  uint32 depth_max_count = 5;
+  // Current path only, without page contents or original contributions.
+  repeated LocalCheckpointCatalogueFrame frames = 6;
+  // Canonical public last yielded CheckpointShardReference, if any.
+  optional bytes previous = 7;
+  // The root page was successfully opened.
+  bool started = 8;
+  // Every referenced page was successfully exhausted.
+  bool complete = 9;
+  // Successfully yielded leaves; independent of source contribution count.
+  uint64 processed_leaf_count = 10;
+}
+
+// One immutable page on the current local traversal path.
+message LocalCheckpointCatalogueFrame {
+  // Canonical public CheckpointCatalogueReference.
+  bytes reference = 1;
+  // Next entry to visit; a loaded child has already advanced its parent.
+  uint32 next_entry = 2;
+}
+
+// Sealed retry journal for bounded physical catalogue traversal.
+message LocalCheckpointCatalogueJob {
+  // Canonical local cursor, including the captured root, vault and limits.
+  bytes cursor = 1;
+  // Maximum canonical leaf-reference bytes returned in one batch.
+  uint64 batch_max_bytes = 2;
+  // Maximum leaf references returned in one batch.
+  uint32 batch_max_count = 3;
+  // Next delivery number; advanced only after explicit acknowledgement.
+  uint64 next_batch_sequence = 4;
+  // A committed delivery is replayed byte-for-byte until acknowledged.
+  LocalCheckpointCatalogueBatch pending = 5;
+}
+
+// Bounded immutable delivery; caller effects must precede acknowledgement.
+message LocalCheckpointCatalogueBatch {
+  // Monotonic local job delivery number, starting at one.
+  uint64 sequence = 1;
+  // Canonical public CheckpointShardReference bodies in catalogue order.
+  repeated bytes references = 2;
+  // The physical catalogue has been fully traversed, without granting source trust.
+  bool complete = 3;
+}
+
+// Local build reservation only; it never approves sources or a finality anchor.
+message LocalCheckpointPublication {
+  // Exact vault identity.
+  bytes vault_id = 1;
+  // Publishing device whose independent sequence was reserved.
+  bytes publisher = 2;
+  // Nonzero checkpoint sequence, unrelated to ordinary log or pack counters.
+  uint64 publication_sequence = 3;
+  // Index-key epoch captured for new objects in this build.
+  bytes key_epoch = 4;
+  // Local creation instant in Unix epoch milliseconds.
+  uint64 created_epoch_ms = 5;
+}
+
+// A contextual encrypted object durably spooled before this sealed row commits.
+message LocalCheckpointPreparedObject {
+  // 1 shard, 2 recursive directory page.
+  LocalCheckpointPreparedObjectKind kind = 1;
+  // Canonical public ShardReference or CatalogueReference for the original object.
+  bytes reference = 2;
+  // Original contribution domain for a shard; absent for a directory page.
+  optional bytes base_anchor = 3;
+}
+
+// Locally authenticated incremental directory build, without encryption keys.
+message LocalCheckpointCatalogueBuildCursor {
+  // Exact vault captured before the first leaf.
+  bytes vault_id = 1;
+  // Original directory encryption epoch, retained across restart.
+  bytes key_epoch = 2;
+  // Captured complete encrypted page budget.
+  uint64 page_max_bytes = 3;
+  // Captured maximum references per directory page.
+  uint32 fanout_max_count = 4;
+  // Captured maximum directory depth.
+  uint32 depth_max_count = 5;
+  // Canonical shard references in the current incomplete leaf page.
+  repeated bytes leaves = 6;
+  // At most one incomplete branch per level; index zero holds level-zero pages.
+  repeated LocalCheckpointCatalogueBuildLevel levels = 7;
+  // Canonical last successfully appended shard reference.
+  optional bytes previous = 8;
+  // Successfully appended shard count, independent of contribution count.
+  uint64 processed_leaf_count = 9;
+}
+
+// One incomplete branch whose already emitted children are immutable.
+message LocalCheckpointCatalogueBuildLevel {
+  // Canonical directory references, strictly ordered by subtree key range.
+  repeated bytes children = 1;
+}
+
+// Sealed local build row scoped by its independent publication reservation.
+message LocalCheckpointCatalogueBuild {
+  // Canonical build cursor; retained after completion for retry/progress identity.
+  bytes cursor = 1;
+  // Present only after every final-path object is durable and this row commits.
+  optional bytes completed_root = 2;
+  // Present when an integrated producer owns appends and completion.
+  optional bytes consumer = 3;
+}
+
+// Sealed immutable source cut and acknowledged traversal under one publication.
+message LocalCheckpointSourceScan {
+  // Exact independently authenticated bootstrap base; K0 only.
+  bytes base_anchor = 1;
+  // Canonical SegmentRef values, in strict author order.
+  repeated bytes frontier = 2;
+  // Current author index; equal to frontier length only when complete.
+  uint32 author_index = 3;
+  // Next ordinary sequence for this author, starting at one.
+  uint64 next_sequence = 4;
+  // Exact preceding acknowledged source hash, absent at an author's start.
+  optional bytes previous_hash = 5;
+  // Canonical exact last acknowledgement, for lost-response retries.
+  optional bytes last_acknowledged = 6;
+  // Present when a durable consuming job exclusively owns acknowledgements.
+  optional bytes consumer = 7;
+}
+
+// Locally authenticated bookmark within one immutable original's projections.
+message LocalCheckpointProjectionCursor {
+  // Canonical exact SegmentRef of the verified original.
+  bytes source = 1;
+  // The ordinary source-hash contribution has been emitted.
+  bool emitted_source = 2;
+  // Next original zero-based record ordinal.
+  uint32 ordinal = 3;
+  // Next sub-input within the record, retaining original range ordinals.
+  uint32 sub_index = 4;
+}
+
+// Captured bounds and partition layout for one native input build.
+message LocalCheckpointInputOptions {
+  // Positive immutable input generation duration in milliseconds.
+  uint64 generation_span_ms = 1;
+  // Routing prefix bit count, zero through 128.
+  uint32 prefix_bits = 2;
+  // Maximum projections consumed in one transaction.
+  uint32 step_max_count = 3;
+  // Maximum encoded projection bytes consumed in one transaction.
+  uint64 step_max_bytes = 4;
+  // Dedicated sorting database cache budget in bytes.
+  uint64 database_cache_bytes = 5;
+}
+
+// Exact identity of the private temporary encrypted input database.
+message LocalCheckpointInputIdentity {
+  // Local private input layout version, one.
+  uint32 version = 1;
+  // Exact vault identity.
+  bytes vault_id = 2;
+  // Original publication owner.
+  bytes publisher = 3;
+  // Independent nonzero publication allocation.
+  uint64 publication_sequence = 4;
+  // Captured publication epoch for subsequent physical objects.
+  bytes key_epoch = 5;
+  // Independently authenticated contribution-domain base.
+  bytes base_anchor = 6;
+  // Exact canonical author-sorted cut references.
+  repeated bytes frontier = 7;
+  // Captured local build options.
+  LocalCheckpointInputOptions options = 8;
+}
+
+// Main-database registration; progress and inputs live in one private sorting database.
+message LocalCheckpointInputRegistration {
+  // Complete canonical captured LocalCheckpointInputIdentity.
+  bytes identity = 1;
+}
+
+// Atomic sorting-store progress, committed with inputs and author aggregates.
+message LocalCheckpointInputProgress {
+  // Current original projection bookmark, absent between sources.
+  optional bytes cursor = 1;
+  // Fully consumed original awaiting idempotent main-source acknowledgement.
+  optional bytes pending_ack = 2;
+  // Exact completed original count.
+  uint64 source_count = 3;
+  // Exact unique stored immutable contribution count.
+  uint64 contribution_count = 4;
+  // Every captured original and its acknowledgement are complete.
+  bool complete = 5;
+  // Greatest immutable input/sealing time covered by this build, Unix epoch milliseconds.
+  uint64 max_input_time_epoch_ms = 6;
+  // Exact signed record body bytes in the committed sorted inputs.
+  uint64 original_record_body_length_bytes = 7;
+  // Exact signed record count in the committed sorted inputs.
+  uint64 original_record_count = 8;
+  // Exact content unit reference count in the committed sorted inputs.
+  uint64 unit_reference_count = 9;
+  // Exact distinct manifest pages stored, outside every author aggregate.
+  uint64 manifest_page_count = 10;
+  // Exact descriptors stored strictly below their author's base, one per
+  // historical source that still has a stored record contribution.
+  uint64 historical_descriptor_count = 11;
+}
+
+// Durable one-shard delivery between sorted inputs and the native catalogue producer.
+message LocalCheckpointInputOutput {
+  // Captured complete shard ceiling in bytes.
+  uint64 shard_max_bytes = 1;
+  // Captured canonical shard context ceiling in bytes.
+  uint64 context_max_bytes = 2;
+  // Captured recursive catalogue page ceiling in bytes.
+  uint64 catalogue_page_max_bytes = 3;
+  // Captured recursive catalogue fanout count.
+  uint32 catalogue_fanout_max_count = 4;
+  // Captured recursive catalogue maximum depth count.
+  uint32 catalogue_depth_max_count = 5;
+  // Current complete kind/generation/prefix partition key, absent after the last partition.
+  optional bytes partition = 6;
+  // Last committed logical input key in this partition, exclusive on resume.
+  optional bytes after_input = 7;
+  // Next zero-based immutable partition page.
+  uint64 page = 8;
+  // Exact durably prepared shard delivery awaiting idempotent catalogue append.
+  optional bytes pending_shard = 9;
+  // The pending delivery completes its current partition.
+  bool pending_final = 10;
+  // Exact positively appended shard count.
+  uint64 shard_count = 11;
+  // Exact positively appended immutable input count.
+  uint64 contribution_count = 12;
+  // Exact last positively appended original reference.
+  optional bytes last_shard = 13;
+  // Exact completed recursive catalogue root after all inputs and deliveries.
+  optional bytes completed_root = 14;
+}
+
+// Exact signed ciphertext intent, committed before manifest spool I/O.
+message LocalCheckpointManifestIntent {
+  // Original complete signed encrypted manifest, never regenerated on retry.
+  bytes ciphertext = 1;
+  // Captured complete manifest budget in bytes.
+  uint64 manifest_max_bytes = 2;
+  // Captured original layout budget in bytes.
+  uint64 layout_max_bytes = 3;
+  // Manifest file and directory are durable before this flag commits.
+  bool ready = 4;
+}
+
+// Device-local serial publication chain and unfinished manifest reservation.
+message LocalCheckpointManifestPublisher {
+  // Exact c/ identity of the most recent durable completed local publication.
+  optional string latest_object_name = 1;
+  // At most one unfinished signed intent may advance this publisher chain.
+  optional uint64 active_publication_sequence = 2;
+}
+
+// Per-publication/per-store immutable object export progress, not shared authority.
+message LocalCheckpointExport {
+  // Exact ready signed c/ object identity.
+  string manifest_object_name = 1;
+  // Bounded catalogue path cursor, advanced before staging deliveries.
+  bytes catalogue_cursor = 2;
+  // At most one path's newly fetched directories plus one shard, or the manifest alone.
+  repeated string pending_object_names = 3;
+  // Next pending object requiring positive transport confirmation.
+  uint32 pending_index = 4;
+  // Next positive acknowledgement sequence, starting at one.
+  uint64 next_delivery_sequence = 5;
+  // Exact most recently acknowledged object, for lost-response retries.
+  optional string last_acknowledged_object_name = 6;
+  // The manifest itself has been positively acknowledged by this store.
+  bool complete = 7;
+  // Total positively acknowledged complete object bytes.
+  uint64 confirmed_bytes = 8;
+}
+
+// Exact ordered positive receipt; its delivery sequence is in the row key.
+message LocalCheckpointExportReceipt {
+  // Canonical physical k/ or c/ name, without a remote path or URL.
+  string object_name = 1;
+}
+
+// Point index from a physical object identity to its exact ordered receipt.
+message LocalCheckpointExportConfirmation {
+  // Nonzero positive delivery sequence in the same publication/store job.
+  uint64 delivery_sequence = 1;
+}
+
+// Captured local discovery work/scheduling budgets, with no shared-state effect.
+message LocalCheckpointDiscoveryOptions {
+  // Maximum raw names accepted from one listing page, 1 through 1000.
+  uint32 page_max_count = 1;
+  // Local interval between complete discovery cycles in milliseconds.
+  uint64 poll_interval_ms = 2;
+  // Maximum complete signed candidate bytes.
+  uint64 manifest_max_bytes = 3;
+  // Maximum opaque candidate layout bytes.
+  uint64 layout_max_bytes = 4;
+}
+
+// Resumable per-store bounded discovery of unapproved signed claims.
+message LocalCheckpointDiscovery {
+  // Original captured work and scheduling options.
+  LocalCheckpointDiscoveryOptions options = 1;
+  // Exclusive raw listing name for the next page, absent at cycle start.
+  optional string after = 2;
+  // Valid physical c/ names from the committed current page.
+  repeated string pending_object_names = 3;
+  // Next current-page candidate to examine.
+  uint32 pending_index = 4;
+  // Raw next-page marker; absent when the committed page finishes a cycle.
+  optional string page_next_after = 5;
+  // Nonzero compare-and-commit revision fencing delayed/concurrent responses.
+  uint64 revision = 6;
+  // Next local cycle deadline in Unix epoch milliseconds.
+  uint64 next_poll_epoch_ms = 7;
+  // Most recent completed local cycle time, for wall-clock rollback detection.
+  uint64 last_poll_time_epoch_ms = 8;
+  // Number of completely examined listing cycles, never an admission count.
+  uint64 cycle_count = 9;
+}
+
+// Exact authenticated ciphertext in the unapproved candidate inbox.
+message LocalCheckpointManifestCandidate {
+  // Complete original signed encrypted c/ bytes; this grants no author approval.
+  bytes ciphertext = 1;
+  // Vault verified when the original epoch was available; locally sealed context only.
+  bytes vault_id = 2;
+}
+
+// A local observation of an exact candidate at one store, not a retention proof.
+message LocalCheckpointCandidateObservation {
+  // First positive local observation time in Unix epoch milliseconds.
+  uint64 observed_epoch_ms = 1;
+}
+
+// Sealed summary of one kind/generation/routing-prefix partition.
+message LocalCheckpointInputPartition {
+  // Exact unique immutable input count.
+  uint64 contribution_count = 1;
+  // Smallest complete logical input key.
+  bytes first_key = 2;
+  // Largest complete logical input key.
+  bytes last_key = 3;
+}
+
+// Bounded independently reconstructed author verification, sealed locally.
+message LocalCheckpointAttestationJob {
+  // Exact original manifest object name, never a reconstructed manifest.
+  string manifest_object_name = 1;
+  // Nonzero compare-and-commit revision.
+  uint64 revision = 2;
+  // 1 original reconstruction, 2 remote comparison, 3 complete; zero is invalid.
+  LocalCheckpointAttestationPhase phase = 3;
+  // Next own original sequence during reconstruction.
+  uint64 next_sequence = 4;
+  // Resume only inside this exact independently verified original.
+  bytes projection_cursor = 5;
+  // Complete independently reconstructed own aggregate.
+  bytes expected = 6;
+  // Complete actual own aggregate from verified physical shards.
+  bytes actual = 7;
+  // Bounded current catalogue path.
+  bytes catalogue_cursor = 8;
+  // Exact current shard after the saved traversal position.
+  optional bytes pending_shard = 9;
+  // Next input within the current shard.
+  uint32 pending_index = 10;
+}
+
+// Permanent point index to the first accepted author-signed approval.
+message LocalCheckpointAttestationProof {
+  // Exact ordinary signed carrier reference.
+  bytes source = 1;
+  // Original record ordinal within that carrier.
+  uint32 ordinal = 2;
+  // Complete original opaque IndexRecordBody, unchanged.
+  bytes record_body = 3;
+}
+
+// Original received proof and its locally selected budgets; no active state.
+message LocalCheckpointApproval {
+  // Canonical portable proof preserving every original signed container.
+  bytes proof = 1;
+  // Captured local aggregate encoded byte limit.
+  uint64 max_wire_size_bytes = 2;
+  // Captured local aggregate repeated-entry limit.
+  uint32 max_entries_count = 3;
+  // Independently verified vault context, locally sealed with the row.
+  bytes vault_id = 4;
+}
+
+// A full original or a contribution-backed witness in the local materialization pool.
+// Compact current-entry and admission references use the separate framing in LOCAL-FORMAT.md §5.
+message LocalCheckpointMergedOriginal {
+  // Exact original signed source hash, matching the permanent author/sequence key.
+  bytes source_hash = 1;
+  // Original source key epoch identity, exactly 32 bytes.
+  bytes key_epoch = 2;
+  // Complete opaque original IndexRecordBody, never a derived current projection.
+  bytes record_body = 3;
+  // Exact authored record commit instant in Unix epoch milliseconds.
+  uint64 committed_epoch_ms = 4;
+  // Source belongs to the complete checkpoint cut or frozen applied ordinary prefix.
+  bool eligible = 5;
+  // BLAKE3 of the exact body in the immutable admitted contribution when record_body is absent.
+  bytes contribution_body_hash = 6;
+}
+
+// Bounded merge progress; private work never authorizes active state publication.
+message LocalCheckpointMergeProgress {
+  // 1 admitted, 2 versions, 3 events, 4 authority, 5 own, 6 containers, 7 active carriers, 8 complete.
+  LocalCheckpointMergePhase phase = 1;
+  // Exclusive last completed input key within the current fixed source tree.
+  optional bytes after_key = 2;
+  // Current retained version identity or signed source being processed.
+  bytes pending_key = 3;
+  // The selected carrier was retained; its optional archived envelope is next.
+  bool archived = 4;
+  // Raw selected native input authentication shared with the exact semantic scan.
+  LocalValueScan input_bytes = 5;
+  // Bounded discovery, original identity and metadata; no original body arrays.
+  LocalVersionScan input_version = 6;
+  // Exact selected original position for an archive inheriting its opaque body.
+  bytes selected_position = 7;
+  // Next original record in the same actual signed container.
+  uint32 next_ordinal = 8;
+  // Unique complete original carrier count in the private native pool.
+  uint64 original_count = 9;
+  // Complete source inputs examined, including exact duplicate carriers.
+  uint64 visited_input_count = 10;
+  // Fixed signed-container source registry: ordinary, bootstrap, permanent authority.
+  uint32 container_table_index = 11;
+}
+
+// Private native causal scheduler; no row grants shared admission or activation.
+message LocalCheckpointScheduleProgress {
+  // 1 nodes, 2 edges, 3 initial ready queue, 4 causal emission, 5 complete; zero is invalid.
+  LocalCheckpointSchedulePhase phase = 1;
+  // Exclusive completed source key in the current source/node scan.
+  optional bytes after_key = 2;
+  // Current source while adding dependencies or releasing outgoing edges.
+  bytes pending_source = 3;
+  // Next dependency slot; slot zero is the exact author predecessor.
+  uint64 next_dependency_index = 4;
+  // Exclusive outgoing edge cursor for a source already emitted.
+  optional bytes after_edge = 5;
+  // Exact copied ordinary/source-descriptor metadata node count.
+  uint64 source_count = 6;
+  // Exact immutable dependency-edge count.
+  uint64 edge_count = 7;
+  // Exact remaining ready queue cardinality.
+  uint64 ready_count = 8;
+  // Complete sources emitted in deterministic causal order.
+  uint64 ordered_source_count = 9;
+}
+
+// Immutable source identity plus private Kahn-scheduler state.
+message LocalCheckpointScheduleNode {
+  // Exact permanent hash of the original signed source.
+  bytes source_hash = 1;
+  // Original source sealing instant, used only to order simultaneously ready nodes.
+  uint64 sealed_epoch_ms = 2;
+  // Ordinary predecessors whose outgoing edge has not yet been released.
+  uint64 unresolved_dependency_count = 3;
+  // Source has entered the causal output, possibly with pending fanout work.
+  bool emitted = 4;
+  // Exact reverse mapping to the causal output; present precisely when emitted.
+  optional fixed64 output_ordinal = 5;
+}
+
+// Private reset of shared ownership before rebuilding selected checkpoint views.
+message LocalCheckpointReferenceReset {
+  // 1 authenticate selected inputs, 2 validate all count groups, 3 release, 4 flags, 5 complete; zero is invalid.
+  LocalCheckpointReferenceResetPhase phase = 1;
+  // Exclusive completed version or occurrence key within the current fixed pass.
+  optional bytes after_key = 2;
+  // Current version being authenticated without loading its original arrays.
+  bytes pending_version = 3;
+  // Bounded raw source authentication.
+  LocalValueScan input_bytes = 4;
+  // Exact original discovery, semantics and identity hashing.
+  LocalVersionScan input_version = 5;
+  // Bounded parent/held-unit closure over the exact selected original.
+  LocalReferenceScan input_references = 6;
+  // Complete selected inputs authenticated before any shared effect is removed.
+  uint64 validated_version_count = 7;
+  // Current hash group during the read-only count pass.
+  bytes pending_hash = 8;
+  // Shared occurrences in the pending hash group.
+  uint64 pending_shared_count = 9;
+  // Local-only occurrences in the pending hash group.
+  uint64 pending_local_count = 10;
+  // Complete occurrences examined by the read-only count pass.
+  uint64 validated_occurrence_count = 11;
+  // Complete exact durable count groups validated before release.
+  uint64 validated_group_count = 12;
+  // Exact groups with a nonzero local-only protection floor.
+  uint64 validated_protected_group_count = 13;
+  // Shared occurrences actually removed from the private native view.
+  uint64 released_shared_reference_count = 14;
+  // Native version ownership flags cleared after all shared occurrences are released.
+  uint64 cleared_version_count = 15;
+  // Exact copied reference-source generation captured before the reset starts.
+  uint64 initial_source_generation = 16;
+  // Exact held shared occurrences required by all authenticated selected bodies.
+  uint64 expected_shared_reference_count = 17;
+  // Exact shared occurrences found by the complete read-only occurrence pass.
+  uint64 validated_shared_reference_count = 18;
+}
+
+// One private obsolete metadata root, whose pages are removed before its root row.
+message LocalValueDeleteCursor {
+  // Exact physical root identity under its original table/key sealing context.
+  bytes source_fingerprint = 1;
+  // Complete manifest page count, zero for an inline or plain root.
+  uint64 page_count = 2;
+  // Next page to authenticate and remove; the root remains until all pages are gone.
+  uint64 next_page = 3;
+}
+
+// Private fixed-registry shared projection clearing after the reference reset.
+message LocalCheckpointViewClear {
+  // Exact ordered table registry; unrelated local/original roots are never selected.
+  bytes layout_hash = 1;
+  // Current fixed projection root, or the complete sentinel.
+  uint32 table_index = 2;
+  // Exclusive completed root key; present-empty is a real empty key.
+  optional bytes after_key = 3;
+  // Current root while deleting its owned pages, including a real empty key.
+  optional bytes pending_key = 4;
+  // Small authenticated page-deletion position, paired with pending_key.
+  LocalValueDeleteCursor pending = 5;
+  // Exact frozen source cardinalities for this bounded fixed table registry.
+  repeated uint64 source_row_counts = 6;
+  // Exact root rows removed from each registered projection.
+  repeated uint64 cleared_row_counts = 7;
+  // Total root rows removed, excluding separately bounded owned pages.
+  uint64 cleared_row_count = 8;
+  // Total individually authenticated owned pages removed.
+  uint64 cleared_page_count = 9;
+}
+// Local scheduling only; this never supplies checkpoint or source authority.
+message LocalStoreCheckpointBootstrap {
+  // Exact canonical c/ candidate retained in the independently checked inbox.
+  string manifest_object_name = 1;
+  // Consecutive import rounds where the same manifest lacked checkpoint data.
+  uint32 unavailable_round_count = 2;
+}
+
+// Sealed device-local identity, retaining the current table's confidentiality boundary.
+message LocalDeviceIdentity {
+  // Exact 16-byte random vault identity.
+  bytes vault_id = 1;
+  // Independently saved vault genesis trust anchor.
+  TrustAnchor trust_anchor = 2;
+  // Exactly 32 secret bytes; never included in logs or public fixtures.
+  bytes device_seed_secret = 3;
+  // Human-readable name of this local device.
+  string device_name = 4;
+  // BLAKE3-derived key-epoch identity of the genesis epoch, for offline local recovery.
+  Digest genesis_key_epoch = 5;
+}
+
+// Plaintext wrapped by both password and recovery configuration, distinct from LocalDeviceIdentity.
+message LocalUnlockSecrets {
+  // Exactly 32 secret bytes.
+  bytes device_seed_secret = 1;
+  // Exactly 32 secret bytes.
+  bytes local_storage_key_secret = 2;
+}
+
+// Local policy remains device-local and keeps its validation.
+message LocalContentPolicy {
+  // Device-local directory rules in their configured order.
+  repeated string pinned_directories = 1;
+  // Maximum device-local read-cache allocation in bytes.
+  uint64 read_cache_max_bytes = 2;
+}
+
+// Local decision about a recovery claim.
+enum LocalRecoveryClaimDecision {
+  // Invalid missing decision.
+  LOCAL_RECOVERY_CLAIM_DECISION_UNSPECIFIED = 0;
+  // No decision has been made.
+  LOCAL_RECOVERY_CLAIM_DECISION_UNDECIDED = 1;
+  // The claim was accepted.
+  LOCAL_RECOVERY_CLAIM_DECISION_ACCEPTED = 2;
+  // The claim was objected to.
+  LOCAL_RECOVERY_CLAIM_DECISION_OBJECTED = 3;
+}
+
+// Device-local recovery notice acknowledgement; never synchronized.
+message LocalRecoveryClaim {
+  // First authenticated observation on this device, Unix epoch milliseconds.
+  uint64 first_seen_epoch_ms = 1;
+  // 1 undecided, 2 accepted, 3 explicitly objected; zero is invalid.
+  LocalRecoveryClaimDecision decision = 2;
+  // First held activation segment; absent until an activation is observed.
+  SegmentRef paused_at = 3;
+}
+
+// Scalar values replace hand-written local integer encodings.
+message Uint32Value {
+  // Unsigned 32-bit scalar table value.
+  uint32 value = 1;
+}
+// Scalar values replace hand-written local integer encodings.
+message Uint64Value {
+  // Unsigned 64-bit scalar table value.
+  uint64 value = 1;
+}
+// Local string values, including local directory rows.
+message StringValue {
+  // UTF-8 string table value.
+  string value = 1;
+}
+// Original signed/encrypted segment objects stored without interpreting their bytes.
+message BytesValue {
+  // Complete original signed or encrypted object wire bytes.
+  bytes value = 1;
+}
+// Metadata of an accepted segment, retained after release of its ordinary signed copy.
+message SegmentMeta {
+  // BLAKE3-derived key-epoch identity of the segment header.
+  Digest key_epoch = 1;
+  // Previous complete segment hash; absent only at the first sequence.
+  Digest previous_hash = 2;
+  // BLAKE3 of the complete accepted segment wire bytes.
+  Digest hash = 3;
+  // Length in bytes of the segment.
+  uint64 length_bytes = 4;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 5;
+  // Signed author list: positions of other authors past the signed base cut.
+  repeated SegmentRef deps = 6;
+  // Optional membership in an atomic multi-segment batch.
+  BatchPart batch = 7;
+  // Required supported format; checkpoint replay must not bypass an author's format gate.
+  uint32 format = 8;
+}
+// Durable barrier from an authenticated newer-format segment of a member.
+message FormatBlock {
+  // Permanent 32-byte author identity whose ordinary import is blocked at this position.
+  bytes device_id = 1;
+  // First authenticated unsupported sequence; later segments must not advance its frontier.
+  uint64 blocked_sequence = 2;
+  // Authenticated format above the local executable's actual supported maximum.
+  uint32 format = 3;
+  // BLAKE3 of the complete original signed segment establishing this barrier.
+  Digest segment_hash = 4;
+}
+// Original non-version replay input and its authenticated segment position.
+message IndexEvent {
+  // Complete original non-version IndexRecord body retained for replay.
+  bytes record_body = 1;
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 2;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 3;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 4;
+  // Zero-based record position within the authenticated segment.
+  uint32 ordinal = 5;
+}
+// Event reference stored after the \0CFSEVOR marker and sealed at its source position.
+message LocalIndexEventReference {
+  // BLAKE3 of the exact local IndexEvent encoding, including the original body.
+  bytes event_digest = 1;
+  // The signed packet supplies the source when true. Otherwise use the admitted original.
+  bool signed_packet = 2;
+}
+// Immutable admission carrier plus the member's derived current mutable attributes.
+message MemberState {
+  // Complete immutable original Member record body, independent of mutable attributes.
+  bytes admission_body = 1;
+  // Current derived name, independent of the immutable original admission body.
+  string name = 2;
+  // Current derived role, independent of the immutable original admission body.
+  StorageRole storage_role = 3;
+  // Current self-advertised format ceiling, independent of the original admission body.
+  uint32 max_format = 4;
+  // Current readable content schemes, independent of the original admission body.
+  ContentSchemeSet readable_content_schemes = 5;
+}
+// Derived child counts of a directory.
+message ChildEntry {
+  // Immediate child path component within its parent directory.
+  string name = 1;
+  // Number of live file paths equal to this immediate child path.
+  uint32 file_paths = 2;
+  // Number of live paths and local directories beneath this child.
+  uint64 below = 3;
+}
+// Deleted-file row in the local trash view.
+message TrashRow {
+  // Canonical vault-relative path, subject to the path validation.
+  string path = 1;
+  // Deletion publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 2;
+}
+// Local synchronization-position table retains its originating author sequence.
+message StoredSyncPosition {
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 1;
+  // Original synchronization position published at the stored sequence.
+  SyncPosition position = 2;
+}
+// Published policy and its last-writer rank.
+message PolicyPublication {
+  // Published vault-wide retention policy.
+  RetentionPolicy policy = 1;
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 2;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 3;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 4;
+}
+// Materialized retirement proposal, separate from its original authenticated preimage.
+message RetirementStateRow {
+  // Identity of the materialized retirement proposal.
+  Digest id = 1;
+  // Version identities selected by this retirement proposal.
+  repeated Digest targets = 2;
+  // Cause of this retirement proposal, positive 31-bit open enum value (1..=2^31-1).
+  uint32 reason = 3;
+  // Start of the retirement grace period as Unix epoch milliseconds.
+  uint64 pending_since_epoch_ms = 4;
+  // Captured cancellation window in milliseconds.
+  uint64 grace_ms = 5;
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 6;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 7;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 8;
+  // Captured local content margin in milliseconds.
+  uint64 local_drop_margin_ms = 9;
+  // Captured store content delay in milliseconds.
+  uint64 store_gc_delay_ms = 10;
+}
+// Materialized retirement cancellation rank.
+message RetirementCancellationEntry {
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 1;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 2;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 3;
+}
+// All original materialized cancellations for a proposal.
+message RetirementCancellationList {
+  // Original materialized cancellation ranks in list order.
+  repeated RetirementCancellationEntry entries = 1;
+}
+// Retirement-effect timestamps, preserving zero timestamp semantics.
+message RetiredVersion {
+  // Grace deadline as Unix epoch milliseconds.
+  uint64 effect_epoch_ms = 1;
+  // Earliest local content-drop time as Unix epoch milliseconds.
+  uint64 local_drop_epoch_ms = 2;
+  // Earliest remote-store reclamation time as Unix epoch milliseconds.
+  uint64 store_gc_epoch_ms = 3;
+}
+// Local version lists, including segment-version and rejected-target table values.
+message VersionIdList {
+  // Version identities in the table value's list or set order.
+  repeated Digest versions = 1;
+}
+// Stored remote-GC observation; optional repacking time retains presence.
+message StoreGcObservation {
+  // First local observation time as Unix epoch milliseconds.
+  uint64 first_seen_epoch_ms = 1;
+  // Optional repacking completion time as Unix epoch milliseconds.
+  optional uint64 repacked_epoch_ms = 2;
+  // Replacement canonical 80-byte PackId values observed during repacking.
+  repeated bytes replacements = 3;
+}
+// Shared unit range in a pack, also used to address a sparse local copy.
+message PackLocatorValue {
+  // Byte offset of the unit within its pack.
+  uint64 offset_bytes = 1;
+  // Length in bytes of the unit range.
+  uint32 length_bytes = 2;
+  // Position of the unit's encryption in its pack's list; zero is the first.
+  uint32 group = 3;
+}
+// Opaque peer routes retain configuration order and the Core API representation.
+message SyncPeers {
+  // Device-local opaque peer routes in configured order.
+  repeated string routes = 1;
+}
+// Original recovery envelope cached with the commitment to the current authority inputs.
+message RecoveryEnvelopeCache {
+  // BLAKE3 commitment to the original current authority inputs.
+  Digest authority_hash = 1;
+  // Complete original signed recovery-envelope bytes.
+  bytes envelope = 2;
+}
+// Explicit database schema setting; absent is corruption for a database.
+message DatabaseSchema {
+  // Present database schema number; missing in a database is corruption.
+  optional uint32 schema = 1;
+}
+// Device-local state keyed by the exact ciphertext unit hash.
+message LocalUnitIndex {
+  // Total durable reference occurrences.
+  uint32 reference_count = 1;
+  // Ciphertext was observed in the local cache.
+  bool cache_present = 2;
+  // Lowest pack intern identity, zero when absent.
+  uint64 inline_pack_intern = 3;
+  // Sealed range bound to the same unit and pack identity as overflow.
+  bytes inline_pack_range = 4;
+  // First shared owner as the 32-byte VersionId followed by the big-endian ordinal.
+  bytes first_shared_reference = 5;
+}
+// Committed state of an open pack in the vault's staging directory.
+message LocalOpenStagingPack {
+  // Committed prefix of the staging file.
+  uint64 length_bytes = 1;
+  // Ownership discriminator: 1 shared, 2 file, 3 repair, 4 local-only file.
+  uint32 owner_kind = 2;
+  // Exact 16-byte file ID, present for a file or local-only file pack.
+  optional bytes file_id = 3;
+  // Time of the last committed append, in Unix epoch milliseconds.
+  uint64 updated_epoch_ms = 4;
+}
+// Committed range of a ciphertext unit in an open staging pack.
+message LocalOpenStagingUnit {
+  // Byte offset from the beginning of the pack file.
+  uint64 offset_bytes = 1;
+  // Ciphertext length in bytes.
+  uint32 length_bytes = 2;
+  // How the unit is encrypted.
+  LocalUnitEncryption encryption = 3;
+}
+// Writer carrier with the same wire layout as SegmentPayload.
+// Record bodies remain original opaque bytes instead of being re-encoded projections.
+message OriginalSegmentPayload {
+  // Encoded SegmentContext bytes (open message).
+  bytes context = 1;
+  // Original record carriers, retaining body bytes.
+  repeated IndexRecord records = 2;
+}
+
+// Original authority input remains available after revocation and across local reopen.
+message AuthorityEvent {
+  // Complete original authority IndexRecord body retained after revocation.
+  bytes record_body = 1;
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 2;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 3;
+  // BLAKE3-derived key-epoch identity.
+  Digest key_epoch = 4;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 5;
+  // BLAKE3 of the original carrying segment wire bytes.
+  Digest hash = 6;
+  // For a revocation, the revoked device's position in the source's complete past; empty otherwise.
+  repeated SegmentRef deps = 7;
+  // Zero-based record position within the authenticated segment.
+  uint32 ordinal = 8;
+  // Complete permission context rebuilt from the signed base and permission list.
+  SegmentAuthority authority = 9;
+}
+
+// A version projection and its containing authenticated record must coexist.
+message StoredVersion {
+  // BLAKE3-derived key-epoch identity.
+  Digest key_epoch = 1;
+  // Raw VersionBody preimage retained alongside the complete original record.
+  bytes version = 2;
+  // Permanent 32-byte identity of the segment author.
+  bytes device_id = 3;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 4;
+  // Original publication time as Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 5;
+  // Retains unknown fields in IndexRecordBody outside the nested version body as well.
+  bytes original_record_body = 6;
+  // Exact original record ordinal, verified against the signed source carrier.
+  uint32 ordinal = 7;
+  // Resolved units of a multi-unit version, checked against its content root; otherwise empty.
+  // Packed 36-byte entries: unit identity (32) then u32be plaintext length.
+  bytes units = 8;
+}
+
+// Local recovery-cache authority commitment preimage.
+message RecoveryAuthorityBody {
+  // Current key-epoch identity included in the authority commitment.
+  Digest current_key_epoch = 1;
+  // Original authority events in their existing commitment order.
+  repeated AuthorityEvent events = 2;
+  // Independently admitted current head; absent only before the first finality anchor.
+  Digest finality_head = 3;
+}
+
+// Admitted anchor archive and its independently derived signer configuration.
+message LocalAnchorRow {
+  // Complete canonical anchor archive.
+  bytes anchor = 1;
+  // Successor signer identities, in strict byte order.
+  repeated bytes configuration = 2;
+  // Complete cut of the anchor, joined from its signed list and its predecessor's cut.
+  repeated SegmentRef cut = 3;
+  // Complete authority tips at the cut.
+  repeated AuthorityRef authority_tips = 4;
+}
+
+// Identity and height of the locally admitted anchor head.
+message LocalAnchorHead {
+  // Admitted anchor height.
+  uint64 height = 1;
+  // Canonical candidate identity.
+  Digest anchor = 2;
+}
+
+// Irreplaceable vote lock, persisted before use of the device key.
+message LocalAnchorLock {
+  // Candidate identity locked for the previous anchor.
+  Digest candidate = 1;
+  // Durable signing phase; zero is invalid.
+  uint32 phase = 2;
+  // Original signed vote once available; empty before signing.
+  bytes vote = 3;
+}
+
+// An original operation retained while a dormant member returns.
+message LocalReturnJournalEntry {
+  // Canonical original record body, replacement anchor identity, or newline-separated return pack names.
+  bytes original_record = 1;
+  // Original commit time in Unix epoch milliseconds.
+  uint64 committed_epoch_ms = 2;
+  // Replayed version identity, once published.
+  bytes replayed_version = 3;
+  // Return phase for the journal marker; zero for an original operation; five for a return pack marker.
+  uint32 phase = 4;
+  // The original version cannot be published after dormancy.
+  bool expired = 5;
+  // Other device's former shown version when the replay becomes shown.
+  bytes displaced_version = 6;
+}
+
+// A reclamation plan applied from a signed source, keyed by plan identity.
+message LocalReclamationPlan {
+  // Permanent 32-byte identity of the carrying segment author.
+  bytes author_device_id = 1;
+  // Sequence of the carrying segment.
+  uint64 seq = 2;
+  // Position of the record in the carrying segment.
+  uint32 ordinal = 3;
+  // The plan as published.
+  ReclamationPlan plan = 4;
+}
+
+// A reclamation completion applied from a signed source; it has no other effect.
+message LocalReclamationCompletion {
+  // Permanent 32-byte identity of the carrying segment author.
+  bytes author_device_id = 1;
+  // Sequence of the carrying segment.
+  uint64 seq = 2;
+  // Position of the record in the carrying segment.
+  uint32 ordinal = 3;
+  // The completion as published.
+  ReclamationCompleted completed = 4;
+}
+
+// A reclamation plan with the verdict an admitted anchor gave it.
+message LocalAnchorPlan {
+  // Store identity.
+  bytes store_id = 1;
+  // Whether the anchor accepted the plan.
+  bool accepted = 2;
+  // Dead packs page list; absent when empty.
+  PageList dead_packs = 3;
+  // Repacked packs page list; absent when empty.
+  PageList repacked_packs = 4;
+  // Superseded objects page list; absent when empty.
+  PageList superseded_objects = 5;
+  // Number of objects the plan lists.
+  uint64 delete_count = 6;
+  // Total encoded bytes of those objects.
+  uint64 delete_bytes = 7;
+  // The planner's clock at planning in Unix epoch milliseconds.
+  uint64 not_before_epoch_ms = 8;
+}
+
+// The state of one reclamation plan on the device that executes it.
+message LocalReclaimTask {
+  // The executor's clock when it first found the plan ready, in Unix epoch
+  // milliseconds; never changed afterwards.
+  uint64 ready_epoch_ms = 1;
+  // Number of names in page order known to be gone.
+  uint64 cursor = 2;
+  // 0 waiting, 1 deleting, 2 confirming, 3 completed.
+  uint32 phase = 3;
+  // Text of the last refused delete; empty when none.
+  string last_refusal = 4;
+}
+
+// Device-local cache volume configuration.
+message LocalCacheVolumes {
+  // Absolute canonical paths in placement order.
+  repeated string paths = 1;
+}
+
+// Derived range within one cached pack.
+message LocalCachedRange {
+  // Raw 32-byte BLAKE3 identity of the ciphertext unit.
+  bytes unit_hash = 1;
+  // Position within the pack.
+  uint64 offset_bytes = 2;
+  // Number of bytes present at that position.
+  uint32 length_bytes = 3;
+}
+
+// Derived cache index row, keyed by the shared pack name.
+message LocalCachedPack {
+  // Random cache volume identity, exactly 16 bytes.
+  bytes volume_id = 1;
+  // Last access in Unix epoch milliseconds.
+  uint64 accessed_epoch_ms = 2;
+  // Filesystem bytes allocated to this sparse pack.
+  uint64 allocated_bytes = 3;
+  // Verified extents installed in the cache file, including units received before their locator.
+  repeated LocalCachedRange ranges = 4;
+}

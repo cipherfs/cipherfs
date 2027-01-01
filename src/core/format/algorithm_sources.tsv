@@ -1,0 +1,439 @@
+field	number	encoding	algorithm source
+audit:AuditActor.device_id	1	bytes	v1 raw Ed25519 DeviceId
+audit:AuditEvent.event_id	4	bytes	opaque identifier or data
+audit:AuditEvent.operation_id	5	bytes	opaque identifier or data
+audit:AuditEvent.parent_operation_id	6	bytes	opaque identifier or data
+audit:AuditEvent.handle_id	8	bytes	opaque identifier or data
+audit:AuditEvent.file_id	13	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+audit:AuditEvent.version_id	14	Digest	value BLAKE3
+audit:AuditEvent.scope_file_id	15	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+audit:AuditEvent.source_scope_file_id	29	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+audit:AuditEvent.destination_scope_file_id	30	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+audit:AuditSegmentPayload.previous_hash	1	Digest	value BLAKE3
+cipherfs:Digest.value	2	bytes	value sibling algorithm field 1
+cipherfs:Signature.value	2	bytes	value sibling algorithm field 1
+cipherfs:PublicKey.value	2	bytes	value sibling algorithm field 1
+cipherfs:AeadCiphertext.nonce	2	bytes	opaque identifier or data
+cipherfs:AeadCiphertext.ciphertext	3	bytes	opaque identifier or data
+cipherfs:KemCiphertext.value	2	bytes	value sibling algorithm field 1
+cipherfs:SignedBytes.body	1	bytes	embedded original or layout-specific value
+cipherfs:SignedBytes.signature	2	Signature	value Ed25519
+cipherfs:SignedBytes.signer_public_key	3	PublicKey	value Ed25519
+cipherfs:TrustAnchor.vault_id	1	bytes	opaque identifier or data
+cipherfs:TrustAnchor.genesis_device_id	2	bytes	v1 raw Ed25519 DeviceId
+cipherfs:TrustAnchor.genesis_hash	3	Digest	value BLAKE3
+cipherfs:EpochKeyMaterial.key_epoch	1	Digest	value BLAKE3
+cipherfs:EpochKeyMaterial.key_secret	2	bytes	opaque identifier or data
+cipherfs:SegmentRef.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:SegmentRef.hash	3	Digest	value BLAKE3
+cipherfs:AuthorityRef.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:AuthorityRef.hash	4	Digest	value BLAKE3
+cipherfs:CheckpointManifestObject.publisher_device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:CheckpointManifestObject.hash	3	Digest	value BLAKE3
+cipherfs:PageReference.hash	1	Digest	value BLAKE3
+cipherfs:SegmentContext.previous_hash	1	Digest	value BLAKE3
+cipherfs:SegmentContext.base_anchor	4	Digest	value BLAKE3
+cipherfs:IndexRecord.body	1	bytes	embedded original or layout-specific value
+cipherfs:SegmentPayload.context	1	bytes	embedded original or layout-specific value
+cipherfs:RecoveryPayload.key_epoch	2	Digest	value BLAKE3
+cipherfs:RecoveryPayload.recovery_public_key	3	PublicKey	value X-Wing
+cipherfs:IndexRecordBody.version	1	bytes	embedded original or layout-specific value
+cipherfs:IndexRecordBody.retirement	80	bytes	embedded original or layout-specific value
+cipherfs:VersionBody.object_key	2	bytes	opaque identifier or data
+cipherfs:VersionBody.parents	3	Digest	value BLAKE3
+cipherfs:ContentBody.subtree_id	3	bytes	opaque identifier or data
+cipherfs:ContentBody.content_root	18	Digest	value BLAKE3
+cipherfs:Attribute.value	2	bytes	embedded original or layout-specific value
+cipherfs:UnitRef.unit_id	1	Digest	value BLAKE3
+cipherfs:ManifestRoot.leaves	1	Digest	value BLAKE3
+cipherfs:PackLocator.hash	2	Digest	value BLAKE3
+cipherfs:PackUnitGroup.key_epoch	2	Digest	value BLAKE3
+cipherfs:PackUnitGroup.subtree_id	3	bytes	opaque identifier or data
+cipherfs:PackUnit.unit_id	1	Digest	value BLAKE3
+cipherfs:MemberRecord.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:MemberRecord.added_by_device_id	2	bytes	v1 raw Ed25519 DeviceId
+cipherfs:MemberRecord.key_exchange_public_key	3	PublicKey	value X-Wing
+cipherfs:MemberRecord.enrollment_key_epoch	10	Digest	value BLAKE3
+cipherfs:MemberRecord.recovery_proof	16	SignedBytes	embedded tagged Ed25519 signer and signature
+cipherfs:RecoveryEnrollmentBody.vault_id	1	bytes	opaque identifier or data
+cipherfs:RecoveryEnrollmentBody.device_id	2	bytes	v1 raw Ed25519 DeviceId
+cipherfs:RecoveryEnrollmentBody.key_exchange_public_key	3	PublicKey	value X-Wing
+cipherfs:RecoveryEnrollmentBody.enrollment_key_epoch	10	Digest	value BLAKE3
+cipherfs:DeviceKeyWrap.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:EpochKeys.key_epoch	1	Digest	value BLAKE3
+cipherfs:EpochKeys.parents	2	Digest	value BLAKE3
+cipherfs:EpochKeys.historical_key_epochs	3	Digest	value BLAKE3
+cipherfs:EpochKeys.recovery_public_key	16	PublicKey	value X-Wing
+cipherfs:EpochKeys.recovery_verification_public_key	17	PublicKey	value Ed25519
+cipherfs:EpochKeys.recovery_rotation	19	Signature	value Ed25519
+cipherfs:EpochWrap.key_epoch	1	Digest	value BLAKE3
+cipherfs:Revocation.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:RetirementBody.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:RetirementBody.targets	3	Digest	value BLAKE3
+cipherfs:RetirementCancellation.id	1	Digest	value BLAKE3
+cipherfs:DeviceSequence.device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:StorePosition.store_id	1	bytes	opaque identifier or data
+cipherfs:CheckpointContribution.key	1	bytes	v1 checkpoint layout (raw digest BLAKE3, device Ed25519 where present)
+cipherfs:CheckpointContribution.value	2	bytes	embedded original or layout-specific value
+cipherfs:CheckpointSegmentInput.hash	1	Digest	value BLAKE3
+cipherfs:CheckpointSegmentInput.key_epoch	2	Digest	value BLAKE3
+cipherfs:CheckpointSegmentInput.context	4	bytes	embedded original or layout-specific value
+cipherfs:CheckpointSegmentInput.proof_source	16	bytes	embedded tagged signed segment
+cipherfs:CheckpointShardReference.first_input_key	3	bytes	v1 checkpoint layout (raw digest BLAKE3, device Ed25519 where present)
+cipherfs:CheckpointShardReference.last_input_key	4	bytes	v1 checkpoint layout (raw digest BLAKE3, device Ed25519 where present)
+cipherfs:CheckpointCatalogueReference.first_key	4	bytes	v1 checkpoint layout (raw digest BLAKE3, device Ed25519 where present)
+cipherfs:CheckpointCatalogueReference.last_key	6	bytes	v1 checkpoint layout (raw digest BLAKE3, device Ed25519 where present)
+cipherfs:CheckpointAuthorCommitment.vault_id	1	bytes	opaque identifier or data
+cipherfs:CheckpointAuthorCommitment.base_anchor	2	Digest	value BLAKE3
+cipherfs:CheckpointAuthorCommitment.author_device_id	3	bytes	v1 raw Ed25519 DeviceId
+cipherfs:CheckpointAuthorCommitment.lthash	5	bytes	v1 LtHash
+cipherfs:CheckpointAuthorRoot.root	1	Digest	value BLAKE3
+cipherfs:CheckpointManifest.base_anchor	1	Digest	value BLAKE3
+cipherfs:CheckpointAttestation.manifest_hash	1	Digest	value BLAKE3
+cipherfs:AnchorPlanDecision.plan	1	Digest	value BLAKE3
+cipherfs:AnchorPlanDecision.author_device_id	3	bytes	v1 raw Ed25519 DeviceId
+cipherfs:AnchorCandidate.vault_id	2	bytes	opaque identifier or data
+cipherfs:AnchorCandidate.previous_anchor	3	Digest	value BLAKE3
+cipherfs:AnchorCandidate.configuration_digest	8	Digest	value BLAKE3
+cipherfs:AnchorVote.candidate	1	Digest	value BLAKE3
+cipherfs:AnchorVote.previous_anchor	2	Digest	value BLAKE3
+cipherfs:AnchorVote.signature	3	Signature	value Ed25519
+cipherfs:AnchorVoteProof.author_device_id	1	bytes	v1 raw Ed25519 DeviceId
+cipherfs:AnchorVoteProof.signature	2	Signature	value Ed25519
+cipherfs:ReclamationPlan.previous_anchor	1	Digest	value BLAKE3
+cipherfs:ReclamationPlan.store_id	2	bytes	opaque identifier or data
+cipherfs:ReclamationCompleted.plan	1	Digest	value BLAKE3
+local_metadata:KdfParameters.salt	2	bytes	opaque identifier or data
+local_metadata:StoreConfig.store_id	1	bytes	opaque identifier or data
+local_metadata:CheckpointAttestationProof.manifest	1	bytes	embedded original with its own format
+local_metadata:CheckpointAttestationProof.author_suffix	2	bytes	embedded original with its own format
+local_metadata:CheckpointAttestationProof.authority_segments	5	bytes	embedded original with its own format
+local_metadata:LocalCheckpointSourceStamp.segment_hash	1	Digest	value BLAKE3
+local_metadata:LocalCheckpointSourceStamp.key_epoch	2	Digest	value BLAKE3
+local_metadata:LocalCheckpointSourceStamp.vault_id	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeStore.store_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeForgetIntent.vault_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeForgetIntent.store_id	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeForgetIntent.target_volume_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeForgetIntent.old_descriptor	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVolumeForgetIntent.new_descriptor	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointWriterFence.manifest_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointShadowRegistration.source_layout_hash	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointShadowRegistration.published_progress	9	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointActivation.layout_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointActivation.after_key	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointActivation.execution_progress	10	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointShadowProgress.after_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointShadowProgress.after_input_key	9	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointStagedSource.contribution	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointContribution.key	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointContribution.value	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointStagedInput.contribution	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportRegistration.manifest	1	bytes	embedded original with its own format
+local_metadata:LocalCheckpointImportRegistration.vault_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportAuthor.previous_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointImportAuthor.physical_aggregate	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportAuthor.reconstructed_aggregate	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportProgress.catalogue_cursor	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportProgress.pending_shard	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportProgress.current_source	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportProgress.projection_cursor	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportProgress.after_key	10	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointImportCursor.after_key	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputRetirement.after_key	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputAuthor.root	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMaintenance.last_local_source	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMaintenance.local_device	6	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalValueManifest.content_hash	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueManifest.page_hashes	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueScan.source_fingerprint	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueScan.pending_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueScan.hash_stack	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalVersionScan.source_fingerprint	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalVersionScan.epoch_identity	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalVersionScan.author_identity	7	bytes	local schema v1 Ed25519 device names
+local_metadata:LocalVersionScan.claimed_identity	14	bytes	local schema v1 BLAKE3
+local_metadata:LocalCurrentScan.last_head	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCurrentScan.watched_identity	10	bytes	local schema v1 BLAKE3
+local_metadata:LocalUtf8Scan.pending_input	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.file_identity	5	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:LocalVersionSemantics.subtree_identity	15	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.content_projection	18	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.attributes	21	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.attribute_value_bytes	26	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.object_key_value	29	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionSemantics.content_root_value	33	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalBlake3State.pending_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalBlake3State.hash_stack	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalBlake3State.pending_input	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalFrontierEntry.segment_hash	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalRecoveryUnlock.recipient_public_key	1	PublicKey	value X-Wing
+local_metadata:LocalEntry.entry_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalEntry.content_body	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalEntry.units	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalPathRef.entry_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalServerCachePolicy.pinned_files	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditCursor.previous_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalAuditCursor.last_denial_window_id	11	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditCursor.last_startup_gap_window_id	12	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditPending.event	1	bytes	embedded original with its own format
+local_metadata:LocalAuditPending.committed_file_id	4	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:LocalAuditPending.committed_version_id	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalAuditPrepared.payload	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditSpool.acknowledged_stores	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditSpool.required_stores	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditQuerySnapshot.events	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditQueryCoverage.device_id	1	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalAuditRetentionObservation.store_id	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAuditRetentionScan.after_object_name	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionInput.key_epoch	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalVersionInput.author	2	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalVersionInput.original_record	5	bytes	embedded original with its own format
+local_metadata:LocalVersionInput.units	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCurrentEntry.other_heads	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalVersionComparison.key_epoch	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalVersionComparison.author	2	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalVersionLocation.file_id	1	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:LocalUnpublishedSourceState.version_id	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalUnpublishedSourceState.source_fingerprint	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointControlPreparation.layout_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointControlPreparation.after_key	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPublication.source_position	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPublication.source_hash	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackPublication.batch_id	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPublication.units_root	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackUnit.unit_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackUnit.source_position	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPreflight.layout_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackPreflight.authority_fingerprint	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackPreflight.after_original_key	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPreflight.pending_original_key	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackPreflight.after_pack_id	8	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalCheckpointPackPreflight.pending_pack_id	9	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalCheckpointPackPreflight.after_unit_key	10	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPackInstallation.layout_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackInstallation.authority_fingerprint	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPackInstallation.after_pack_id	4	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalCheckpointPackInstallation.pending_pack_id	5	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalCheckpointPackInstallation.after_unit_hash	7	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointMembers.authority_fingerprint	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointMembers.after_device	3	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalCheckpointExecution.authority_fingerprint	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointExecution.after_record_ordinal	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointExecution.own_device	10	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalCheckpointExecution.after_version_id	12	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointExecution.after_local_entry_id	13	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointOriginalInput.source_position	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointOriginalInput.source_hash	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointOriginalInput.key_epoch	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointVersionRetention.source_position	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointVersionRetention.version_id	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointVersionRetention.location_hash	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointVersionRetention.after_retirement_id	13	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointVersionRetention.original_record_hash	14	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointVersionRetention.source_fingerprint	17	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueReplacement.destination_key	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalValueReplacement.new_content_hash	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueReplacement.new_page_hashes	10	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueReplacement.published_fingerprint	14	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueReplacement.old_content_hash	15	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointChildCount.version_id	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointChildCount.source_position	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointChildCount.after_child_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointOwnActivation.device	1	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalCheckpointOwnActivation.after_ordinal	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointOwnActivation.current_source	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementEvaluation.work_key	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementEvaluation.device	3	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalRetirementEvaluation.last_proposal	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementEvaluation.candidate_retirement	9	bytes	local schema v1 BLAKE3
+local_metadata:LocalRelatedCurrent.file_id	2	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:LocalRelatedCurrent.target_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRelatedCurrent.source_fingerprint	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalRelatedCurrent.selected_identity	9	bytes	local schema v1 BLAKE3
+local_metadata:LocalOriginalReferences.watched_parent	6	bytes	local schema v1 BLAKE3
+local_metadata:LocalOriginalOccurrence.hash_value	6	bytes	local schema v1 BLAKE3
+local_metadata:LocalRetirementUnpublishedScan.last_source	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementUnpublishedScan.current_source	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalOwnInput.location_fingerprint	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalProposalMetadata.identity	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalProposalMetadata.author	2	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalProposalDigest.cached_value	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalProposalScan.proposal_identity	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalProposalScan.last_target	10	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalProposalScan.requested_target	13	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalProposalScan.selected_target	14	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementControlScan.proposal_identity	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalRetirementControlScan.last_target	10	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementControlScan.requested_target	11	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementControlScan.anchor_target	14	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementProtection.last_child	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetirementProtection.current_child	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalChildInput.child_id	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalChildInput.parent_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalChildInput.location_fingerprint	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalRetentionPolicyOrder.publication_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalRetentionPolicyWinner.order_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetentionPolicyWinner.authentication_tag	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalRetentionPolicyWinner.authority_fingerprint	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalPolicyCandidateFile.cursor	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalPolicyCandidateSweep.after_file_id	1	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:LocalCompactionJournal.after_key	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCompactionJournal.pending_hash	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalCompactionJournal.after_unit_hash	12	bytes	local schema v1 BLAKE3
+local_metadata:LocalTableGeneration.layout_hash	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalPackIdentity.identity	1	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalUnitEncryption.key_epoch	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalUnitEncryption.subtree_id	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalPackSlot.units_root	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalPackSlot.pack_identity	4	bytes	local schema v1 Ed25519 owner and BLAKE3 pack digest
+local_metadata:LocalPackSlot.publication_hash	7	bytes	local schema v1 BLAKE3
+local_metadata:LocalPendingRecord.original_record	1	bytes	embedded original with its own format
+local_metadata:LocalPendingPublication.key_epoch	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalSourceClock.source_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalSourceClock.base_anchor	2	Digest	value BLAKE3
+local_metadata:LocalCheckpointCatalogueCursor.vault_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueCursor.root	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueCursor.previous	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueFrame.reference	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueJob.cursor	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBatch.references	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPublication.vault_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPublication.publisher	2	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalCheckpointPublication.key_epoch	4	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointPreparedObject.reference	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointPreparedObject.base_anchor	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointCatalogueBuildCursor.vault_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuildCursor.key_epoch	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointCatalogueBuildCursor.leaves	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuildCursor.previous	8	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuildLevel.children	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuild.cursor	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuild.completed_root	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointCatalogueBuild.consumer	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointSourceScan.base_anchor	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointSourceScan.frontier	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointSourceScan.previous_hash	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointSourceScan.last_acknowledged	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointSourceScan.consumer	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointProjectionCursor.source	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputIdentity.vault_id	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputIdentity.publisher	3	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalCheckpointInputIdentity.key_epoch	5	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointInputIdentity.base_anchor	6	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointInputIdentity.frontier	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputRegistration.identity	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputProgress.cursor	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputProgress.pending_ack	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputOutput.partition	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputOutput.after_input	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputOutput.pending_shard	9	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputOutput.last_shard	13	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputOutput.completed_root	14	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointManifestIntent.ciphertext	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointExport.catalogue_cursor	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointManifestCandidate.ciphertext	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointManifestCandidate.vault_id	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputPartition.first_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointInputPartition.last_key	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationJob.projection_cursor	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationJob.expected	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationJob.actual	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationJob.catalogue_cursor	8	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationJob.pending_shard	9	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationProof.source	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointAttestationProof.record_body	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointApproval.proof	1	bytes	embedded original with its own format
+local_metadata:LocalCheckpointApproval.vault_id	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMergedOriginal.source_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointMergedOriginal.key_epoch	2	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointMergedOriginal.record_body	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMergedOriginal.contribution_body_hash	6	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointMergeProgress.after_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMergeProgress.pending_key	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointMergeProgress.selected_position	7	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointScheduleProgress.after_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointScheduleProgress.pending_source	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointScheduleProgress.after_edge	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointScheduleNode.source_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointReferenceReset.after_key	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointReferenceReset.pending_version	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointReferenceReset.pending_hash	8	bytes	local schema v1 BLAKE3
+local_metadata:LocalValueDeleteCursor.source_fingerprint	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointViewClear.layout_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCheckpointViewClear.after_key	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCheckpointViewClear.pending_key	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalDeviceIdentity.vault_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalDeviceIdentity.device_seed_secret	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalDeviceIdentity.genesis_key_epoch	5	Digest	value BLAKE3
+local_metadata:LocalUnlockSecrets.device_seed_secret	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalUnlockSecrets.local_storage_key_secret	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:BytesValue.value	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:SegmentMeta.key_epoch	1	Digest	value BLAKE3
+local_metadata:SegmentMeta.previous_hash	2	Digest	value BLAKE3
+local_metadata:SegmentMeta.hash	3	Digest	value BLAKE3
+local_metadata:FormatBlock.device_id	1	bytes	local schema v1 Ed25519 device name
+local_metadata:FormatBlock.segment_hash	4	Digest	value BLAKE3
+local_metadata:IndexEvent.record_body	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:IndexEvent.device_id	2	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalIndexEventReference.event_digest	1	bytes	local schema v1 BLAKE3
+local_metadata:MemberState.admission_body	1	bytes	embedded original with its own format
+local_metadata:PolicyPublication.device_id	2	bytes	local schema v1 Ed25519 device name
+local_metadata:RetirementStateRow.id	1	Digest	value BLAKE3
+local_metadata:RetirementStateRow.targets	2	Digest	value BLAKE3
+local_metadata:RetirementStateRow.device_id	6	bytes	local schema v1 Ed25519 device name
+local_metadata:RetirementCancellationEntry.device_id	1	bytes	local schema v1 Ed25519 device name
+local_metadata:VersionIdList.versions	1	Digest	value BLAKE3
+local_metadata:StoreGcObservation.replacements	3	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:RecoveryEnvelopeCache.authority_hash	1	Digest	value BLAKE3
+local_metadata:RecoveryEnvelopeCache.envelope	2	bytes	embedded original with its own format
+local_metadata:LocalUnitIndex.inline_pack_range	4	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalUnitIndex.first_shared_reference	5	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalOpenStagingPack.file_id	3	bytes	v1 keyed BLAKE3 FileId truncated to 16 bytes
+local_metadata:OriginalSegmentPayload.context	1	bytes	embedded original with its own format
+local_metadata:AuthorityEvent.record_body	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:AuthorityEvent.device_id	2	bytes	local schema v1 Ed25519 device name
+local_metadata:AuthorityEvent.key_epoch	4	Digest	value BLAKE3
+local_metadata:AuthorityEvent.hash	6	Digest	value BLAKE3
+local_metadata:StoredVersion.key_epoch	1	Digest	value BLAKE3
+local_metadata:StoredVersion.version	2	bytes	embedded original or layout-specific value
+local_metadata:StoredVersion.device_id	3	bytes	local schema v1 Ed25519 device name
+local_metadata:StoredVersion.original_record_body	6	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:StoredVersion.units	8	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:RecoveryAuthorityBody.current_key_epoch	1	Digest	value BLAKE3
+local_metadata:RecoveryAuthorityBody.finality_head	3	Digest	value BLAKE3
+local_metadata:LocalAnchorRow.anchor	1	bytes	embedded canonical anchor with tagged votes
+local_metadata:LocalAnchorRow.configuration	2	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalAnchorHead.anchor	2	Digest	value BLAKE3
+local_metadata:LocalAnchorLock.candidate	1	Digest	value BLAKE3
+local_metadata:LocalAnchorLock.vote	3	bytes	embedded original with its own format
+local_metadata:LocalReturnJournalEntry.original_record	1	bytes	embedded original with its own format
+local_metadata:LocalReturnJournalEntry.replayed_version	3	bytes	local schema v1 BLAKE3
+local_metadata:LocalReturnJournalEntry.displaced_version	6	bytes	local schema v1 BLAKE3
+local_metadata:LocalReclamationPlan.author_device_id	1	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalReclamationCompletion.author_device_id	1	bytes	local schema v1 Ed25519 device name
+local_metadata:LocalAnchorPlan.store_id	1	bytes	local schema v1 (embedded originals retain their tags)
+local_metadata:LocalCachedRange.unit_hash	1	bytes	local schema v1 BLAKE3
+local_metadata:LocalCachedPack.volume_id	1	bytes	local schema v1 (embedded originals retain their tags)
+pairing:NodeAddress.node_public_key	1	PublicKey	value Ed25519
+pairing:SocketAddress.ip_address	1	bytes	opaque identifier or data
+pairing:PairTicket.pairing_secret	2	bytes	opaque identifier or data
+pairing:AuthorityProof.segments	1	bytes	embedded original or layout-specific value
+pairing:EnrollmentRequest.request	1	SignedBytes	embedded tagged Ed25519 signer and signature
+pairing:EnrollmentRequestBody.device_id	1	bytes	v1 raw Ed25519 DeviceId
+pairing:EnrollmentRequestBody.key_exchange_public_key	2	PublicKey	value X-Wing
+pairing:EnrollmentBundle.member_body	2	bytes	embedded original or layout-specific value
+pairing:EnrollmentBundle.open_candidates	4	bytes	embedded original or layout-specific value
+pairing:EnrollmentBundle.anchor_head	5	Digest	value BLAKE3
+pairing:PairChallengeBody.existing_public_key	1	PublicKey	value Ed25519
+pairing:PairChallengeBody.joining_public_key	2	PublicKey	value Ed25519
+pairing:PairChallengeBody.nonce	3	bytes	opaque identifier or data
+pairing:PairTranscriptBody.existing_public_key	1	PublicKey	value Ed25519
+pairing:PairTranscriptBody.joining_public_key	2	PublicKey	value Ed25519
+pairing:PairTranscriptBody.first_nonce	3	bytes	opaque identifier or data
+pairing:PairTranscriptBody.second_nonce	4	bytes	opaque identifier or data
+pairing:PairChallenge.body	1	bytes	embedded original or layout-specific value
+pairing:PairChallenge.proof	2	Digest	value BLAKE3
+pairing:PairResponse.transcript	1	bytes	embedded original or layout-specific value
+pairing:PairResponse.proof	2	Digest	value BLAKE3
+pairing:PairApproval.proof	1	Digest	value BLAKE3

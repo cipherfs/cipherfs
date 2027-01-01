@@ -1,0 +1,164 @@
+syntax = "proto3";
+
+package cipherfs.v1;
+
+import "cipherfs.proto";
+import "local_metadata.proto";
+
+// Pairing and enrollment protocol messages; outside the store format-1 promise.
+
+// Authenticated endpoint address and routes.
+message NodeAddress {
+  // Ed25519 identity of the authenticated transport endpoint.
+  PublicKey node_public_key = 1;
+  // Optional endpoint relay URL; absence is preserved.
+  optional string relay_url = 2;
+  // Address set sorted by socket-address order, without duplicates.
+  repeated SocketAddress direct_addresses = 3;
+}
+
+// IPv4 uses 4 address bytes and IPv6 uses 16; port must fit u16.
+// IPv6 flow/scope presence and values are preserved; IPv4 must omit both fields.
+message SocketAddress {
+  // Four IPv4 bytes or sixteen IPv6 bytes in network order.
+  bytes ip_address = 1;
+  // Socket port, checked to fit u16.
+  uint32 port = 2;
+  // IPv6 flow information; IPv4 addresses must omit this field.
+  optional uint32 flow_info = 3;
+  // IPv6 scope identifier; IPv4 addresses must omit this field.
+  optional uint32 scope_id = 4;
+}
+
+// One-time pairing ticket; the secret is only disclosed through the explicit UI.
+message PairTicket {
+  // Explicit address of the joining device's pairing endpoint.
+  NodeAddress node_address = 1;
+  // Exactly 16 secret bytes; never logged or included in public fixtures.
+  bytes pairing_secret = 2;
+}
+
+// Original signed and encrypted authority segments, retaining proof order and exact bytes.
+message AuthorityProof {
+  // Original complete signed and encrypted segment bytes in proof order.
+  repeated bytes segments = 1;
+}
+
+// Public enrollment bootstrap data; store configurations retain input order.
+message InitInfo {
+  // Independently saved vault genesis trust anchor.
+  TrustAnchor trust_anchor = 1;
+  // Configured stores in the original enrollment input order.
+  repeated StoreConfig stores = 2;
+}
+
+// Signed enrollment request carrier, with its original authenticated body.
+message EnrollmentRequest {
+  // Original requester-signed carrier over "cipherfs device enrollment v1\0<body>".
+  SignedBytes request = 1;
+}
+
+// Original requester-signed preimage; signer must match device_id after authentication.
+message EnrollmentRequestBody {
+  // Permanent 32-byte identity of the requesting device.
+  bytes device_id = 1;
+  // X-Wing recipient public key for sealed epoch material.
+  PublicKey key_exchange_public_key = 2;
+  // Permission declaration signed by the joining device.
+  AccessRole access_role = 3;
+  // Member content-retention role.
+  StorageRole storage_role = 4;
+  // Human-readable member name.
+  string name = 5;
+  // Explicit display label; absence requests inheritance from the inviter.
+  optional string owner_label = 6;
+  // Maximum supported wire format, required to be at least 1.
+  uint32 max_format = 7;
+  // Content schemes the joining device opens; absent means schemes 1 and 2.
+  ContentSchemeSet readable_content_schemes = 8;
+}
+
+// Only sealed keys and original authenticated admission/proof bytes cross enrollment.
+message EnrollmentBundle {
+  // Public genesis anchor and configured stores for enrollment bootstrap.
+  InitInfo init_info = 1;
+  // Complete original Member IndexRecordBody, rather than a re-encoded projection.
+  bytes member_body = 2;
+  // Original signed authority proof checked against the independent genesis anchor.
+  AuthorityProof authority_segments = 3;
+  // Canonical bytes of each anchor candidate the sponsor has locked whose previous anchor is
+  // the sponsor's head, in ascending order of candidate identity; absent is empty.
+  repeated bytes open_candidates = 4;
+  // The sponsor's admitted anchor head; absent when the sponsor has admitted no anchor.
+  Digest anchor_head = 5;
+}
+
+// Raw challenge-MAC input binds both authenticated endpoint identities and a 32-byte nonce.
+message PairChallengeBody {
+  // Ed25519 identity of the existing-vault endpoint.
+  PublicKey existing_public_key = 1;
+  // Ed25519 identity of the joining endpoint.
+  PublicKey joining_public_key = 2;
+  // 32-byte challenge nonce bound into the keyed MAC.
+  bytes nonce = 3;
+}
+
+// Raw pairing transcript authenticated by phase-separated keyed BLAKE3 MACs under
+// derive_key("cipherfs pair ticket v1", pairing_secret).
+message PairTranscriptBody {
+  // Ed25519 identity of the existing-vault endpoint.
+  PublicKey existing_public_key = 1;
+  // Ed25519 identity of the joining endpoint.
+  PublicKey joining_public_key = 2;
+  // 32-byte challenge nonce from the existing device.
+  bytes first_nonce = 3;
+  // 32-byte response nonce from the joining device.
+  bytes second_nonce = 4;
+  // Original signed enrollment carrier embedded in the raw transcript.
+  EnrollmentRequest enrollment_request = 5;
+}
+
+// Ticket-secret keyed BLAKE3 proof; it is a MAC, not a signature.
+message PairChallenge {
+  // Original body bytes, retained verbatim rather than decoded and re-encoded.
+  bytes body = 1;
+  // Keyed BLAKE3 MAC over "cipherfs pair challenge v1\0<body>" under derive_key("cipherfs pair ticket v1", pairing_secret).
+  Digest proof = 2;
+}
+
+// Request and second nonce are decoded from the original authenticated transcript.
+message PairResponse {
+  // Original transcript bytes authenticated by the ticket-secret MAC.
+  bytes transcript = 1;
+  // Keyed BLAKE3 MAC over "cipherfs pair response v1\0<transcript>" under derive_key("cipherfs pair ticket v1", pairing_secret).
+  Digest proof = 2;
+}
+
+// Approval MAC binds the already shared raw transcript under a distinct phase label.
+message PairApproval {
+  // Keyed BLAKE3 MAC over "cipherfs pair approval v1\0<transcript>" under derive_key("cipherfs pair ticket v1", pairing_secret).
+  Digest proof = 1;
+  // Authenticated enrollment result sent after explicit approval.
+  EnrollmentBundle bundle = 2;
+}
+
+// Joining-device acknowledgement after its local approval succeeds.
+message PairAck {
+  // Joining-device acknowledgement after its own approval succeeds.
+  bool accepted = 1;
+}
+
+// Authenticated phases of the pairing exchange.
+message PairFrame {
+  // Exactly one known pairing phase.
+  oneof kind {
+    // Existing-vault device ticket-secret challenge phase.
+    PairChallenge challenge = 1;
+    // Joining-device ticket-secret response and original enrollment transcript.
+    PairResponse response = 2;
+    // Existing-vault device explicit approval and authenticated enrollment bundle.
+    PairApproval approval = 3;
+    // Joining-device boolean acknowledgement phase.
+    PairAck acknowledgement = 4;
+  }
+}

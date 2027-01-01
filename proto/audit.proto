@@ -1,0 +1,344 @@
+syntax = "proto3";
+
+package cipherfs.v1;
+
+import "cipherfs.proto";
+
+// Independent, closed schema-one audit vocabulary; never an index record.
+
+// Finite audit event kind values.
+enum AuditEventKind {
+  // Unspecified is invalid.
+  AUDIT_EVENT_KIND_UNSPECIFIED = 0;
+  // Operation started.
+  AUDIT_EVENT_KIND_OPERATION_STARTED = 1;
+  // Operation progress.
+  AUDIT_EVENT_KIND_OPERATION_PROGRESS = 2;
+  // Operation committed.
+  AUDIT_EVENT_KIND_OPERATION_COMMITTED = 3;
+  // Operation finished.
+  AUDIT_EVENT_KIND_OPERATION_FINISHED = 4;
+  // Operation recovered.
+  AUDIT_EVENT_KIND_OPERATION_RECOVERED = 5;
+  // Gap.
+  AUDIT_EVENT_KIND_GAP = 6;
+  // Sealed denials.
+  AUDIT_EVENT_KIND_SEALED_DENIALS = 7;
+}
+
+// Finite audit identity source values.
+enum AuditIdentitySource {
+  // Unspecified is invalid.
+  AUDIT_IDENTITY_SOURCE_UNSPECIFIED = 0;
+  // HTTP session.
+  AUDIT_IDENTITY_SOURCE_HTTP_SESSION = 1;
+  // AWS Signature Version 4 request.
+  AUDIT_IDENTITY_SOURCE_SIG_V4 = 2;
+  // Local endpoint.
+  AUDIT_IDENTITY_SOURCE_LOCAL_ENDPOINT = 3;
+  // OS callback.
+  AUDIT_IDENTITY_SOURCE_OS_CALLBACK = 4;
+  // Local process.
+  AUDIT_IDENTITY_SOURCE_LOCAL_PROCESS = 5;
+  // System task.
+  AUDIT_IDENTITY_SOURCE_SYSTEM_TASK = 6;
+  // Claimed.
+  AUDIT_IDENTITY_SOURCE_CLAIMED = 7;
+  // Unknown.
+  AUDIT_IDENTITY_SOURCE_UNKNOWN = 8;
+}
+
+// Finite audit identity assurance values.
+enum AuditIdentityAssurance {
+  // Unspecified is invalid.
+  AUDIT_IDENTITY_ASSURANCE_UNSPECIFIED = 0;
+  // Authenticated.
+  AUDIT_IDENTITY_ASSURANCE_AUTHENTICATED = 1;
+  // OS observed.
+  AUDIT_IDENTITY_ASSURANCE_OS_OBSERVED = 2;
+  // Local process.
+  AUDIT_IDENTITY_ASSURANCE_LOCAL_PROCESS = 3;
+  // Claimed.
+  AUDIT_IDENTITY_ASSURANCE_CLAIMED = 4;
+  // Unknown.
+  AUDIT_IDENTITY_ASSURANCE_UNKNOWN = 5;
+}
+
+// Finite audit operation layer values.
+enum AuditOperationLayer {
+  // Unspecified is invalid.
+  AUDIT_OPERATION_LAYER_UNSPECIFIED = 0;
+  // Frontend operation.
+  AUDIT_OPERATION_LAYER_FRONTEND = 1;
+  // Core operation.
+  AUDIT_OPERATION_LAYER_CORE = 2;
+  // Maintenance operation.
+  AUDIT_OPERATION_LAYER_MAINTENANCE = 3;
+}
+
+// Finite audit operation values.
+enum AuditOperation {
+  // Unspecified is invalid.
+  AUDIT_OPERATION_UNSPECIFIED = 0;
+  // Lookup operation.
+  AUDIT_OPERATION_LOOKUP = 1;
+  // List operation.
+  AUDIT_OPERATION_LIST = 2;
+  // History operation.
+  AUDIT_OPERATION_HISTORY = 3;
+  // Open operation.
+  AUDIT_OPERATION_OPEN = 4;
+  // Close operation.
+  AUDIT_OPERATION_CLOSE = 5;
+  // Read operation.
+  AUDIT_OPERATION_READ = 6;
+  // Write operation.
+  AUDIT_OPERATION_WRITE = 7;
+  // Append operation.
+  AUDIT_OPERATION_APPEND = 8;
+  // Truncate operation.
+  AUDIT_OPERATION_TRUNCATE = 9;
+  // Attributes operation.
+  AUDIT_OPERATION_ATTRIBUTES = 10;
+  // Create directory operation.
+  AUDIT_OPERATION_CREATE_DIRECTORY = 11;
+  // Copy operation.
+  AUDIT_OPERATION_COPY = 12;
+  // Move operation.
+  AUDIT_OPERATION_MOVE = 13;
+  // Delete operation.
+  AUDIT_OPERATION_DELETE = 14;
+  // Restore operation.
+  AUDIT_OPERATION_RESTORE = 15;
+  // Resolve conflict operation.
+  AUDIT_OPERATION_RESOLVE_CONFLICT = 16;
+  // Export operation.
+  AUDIT_OPERATION_EXPORT = 17;
+  // Unlock operation.
+  AUDIT_OPERATION_UNLOCK = 18;
+  // Seal operation.
+  AUDIT_OPERATION_SEAL = 19;
+  // Device operation.
+  AUDIT_OPERATION_DEVICE = 20;
+  // Policy operation.
+  AUDIT_OPERATION_POLICY = 21;
+  // Sync import operation.
+  AUDIT_OPERATION_SYNC_IMPORT = 22;
+  // Sync publish operation.
+  AUDIT_OPERATION_SYNC_PUBLISH = 23;
+  // Prefetch operation.
+  AUDIT_OPERATION_PREFETCH = 24;
+  // Retire operation.
+  AUDIT_OPERATION_RETIRE = 25;
+  // Garbage collection operation.
+  AUDIT_OPERATION_GC = 26;
+  // Audit query operation.
+  AUDIT_OPERATION_AUDIT_QUERY = 27;
+  // Audit control operation.
+  AUDIT_OPERATION_AUDIT_CONTROL = 28;
+  // Audit cleanup operation.
+  AUDIT_OPERATION_AUDIT_CLEANUP = 29;
+}
+
+// Finite audit purpose values.
+enum AuditPurpose {
+  // Unspecified is invalid.
+  AUDIT_PURPOSE_UNSPECIFIED = 0;
+  // Application.
+  AUDIT_PURPOSE_APPLICATION = 1;
+  // Cache fill.
+  AUDIT_PURPOSE_CACHE_FILL = 2;
+  // Replication.
+  AUDIT_PURPOSE_REPLICATION = 3;
+  // Maintenance.
+  AUDIT_PURPOSE_MAINTENANCE = 4;
+  // Audit management.
+  AUDIT_PURPOSE_AUDIT_MANAGEMENT = 5;
+}
+
+// Finite audit result values.
+enum AuditResult {
+  // Unspecified is invalid.
+  AUDIT_RESULT_UNSPECIFIED = 0;
+  // Pending.
+  AUDIT_RESULT_PENDING = 1;
+  // Succeeded.
+  AUDIT_RESULT_SUCCEEDED = 2;
+  // Failed.
+  AUDIT_RESULT_FAILED = 3;
+  // Denied.
+  AUDIT_RESULT_DENIED = 4;
+  // Cancelled.
+  AUDIT_RESULT_CANCELLED = 5;
+  // Interrupted unknown.
+  AUDIT_RESULT_INTERRUPTED_UNKNOWN = 6;
+}
+
+// Finite audit error code values.
+enum AuditErrorCode {
+  // Unspecified is invalid.
+  AUDIT_ERROR_CODE_UNSPECIFIED = 0;
+  // Unauthorized.
+  AUDIT_ERROR_CODE_UNAUTHORIZED = 1;
+  // Invalid input.
+  AUDIT_ERROR_CODE_INVALID_INPUT = 2;
+  // Not found.
+  AUDIT_ERROR_CODE_NOT_FOUND = 3;
+  // Sealed.
+  AUDIT_ERROR_CODE_SEALED = 4;
+  // Unavailable.
+  AUDIT_ERROR_CODE_UNAVAILABLE = 5;
+  // Integrity.
+  AUDIT_ERROR_CODE_INTEGRITY = 6;
+  // Conflict.
+  AUDIT_ERROR_CODE_CONFLICT = 7;
+  // Input or output failure.
+  AUDIT_ERROR_CODE_IO = 8;
+  // Cancelled.
+  AUDIT_ERROR_CODE_CANCELLED = 9;
+  // Audit unavailable.
+  AUDIT_ERROR_CODE_AUDIT_UNAVAILABLE = 10;
+  // Internal.
+  AUDIT_ERROR_CODE_INTERNAL = 11;
+}
+
+// Finite audit commit state values.
+enum AuditCommitState {
+  // Unspecified is invalid.
+  AUDIT_COMMIT_STATE_UNSPECIFIED = 0;
+  // None.
+  AUDIT_COMMIT_STATE_NONE = 1;
+  // Committed.
+  AUDIT_COMMIT_STATE_COMMITTED = 2;
+  // Partially committed.
+  AUDIT_COMMIT_STATE_PARTIALLY_COMMITTED = 3;
+  // Unknown.
+  AUDIT_COMMIT_STATE_UNKNOWN = 4;
+}
+
+// Finite audit delivery state values.
+enum AuditDeliveryState {
+  // Unspecified is invalid.
+  AUDIT_DELIVERY_STATE_UNSPECIFIED = 0;
+  // Not started.
+  AUDIT_DELIVERY_STATE_NOT_STARTED = 1;
+  // Handed off.
+  AUDIT_DELIVERY_STATE_HANDED_OFF = 2;
+  // Completed.
+  AUDIT_DELIVERY_STATE_COMPLETED = 3;
+  // Failed.
+  AUDIT_DELIVERY_STATE_FAILED = 4;
+  // Unknown.
+  AUDIT_DELIVERY_STATE_UNKNOWN = 5;
+}
+
+// Finite audit count accuracy values.
+enum AuditCountAccuracy {
+  // Unspecified is invalid.
+  AUDIT_COUNT_ACCURACY_UNSPECIFIED = 0;
+  // Exact at boundary.
+  AUDIT_COUNT_ACCURACY_EXACT_AT_BOUNDARY = 1;
+  // Lower bound.
+  AUDIT_COUNT_ACCURACY_LOWER_BOUND = 2;
+  // Unknown.
+  AUDIT_COUNT_ACCURACY_UNKNOWN = 3;
+}
+
+// Whitelisted trusted actor projection.
+message AuditActor {
+  // Permanent 32-byte identity of the authoring device.
+  bytes device_id = 1;
+  // Registered application or opaque public subject.
+  optional string application_id = 2;
+  // Credential resolver reference, never its secret.
+  optional string credential_source = 3;
+  // Credential name reference, never its secret.
+  optional string credential_name = 4;
+  // Trusted identity observation source.
+  AuditIdentitySource identity_source = 5;
+  // Assurance actually supplied by that source.
+  AuditIdentityAssurance identity_assurance = 6;
+  // OS-observed UID.
+  optional uint32 uid = 7;
+  // OS-observed GID.
+  optional uint32 gid = 8;
+  // OS-observed PID, not executable trust.
+  optional uint32 pid = 9;
+}
+
+// Closed schema-one event. Unknown fields are rejected after authentication.
+message AuditEvent {
+  // Payload schema, exactly one.
+  uint32 audit_schema_version = 1;
+  // Persistence fact represented by this event.
+  AuditEventKind event_kind = 2;
+  // Monotonic per-device event sequence, assigned once in its transaction.
+  uint64 sequence = 3;
+  // Unique identity retained across replay.
+  bytes event_id = 4;
+  // Identity of this attempt.
+  bytes operation_id = 5;
+  // Parent attempt at another layer, if present.
+  optional bytes parent_operation_id = 6;
+  // Boundary at which counts are measured.
+  AuditOperationLayer operation_layer = 7;
+  // Associated open handle, if observed.
+  optional bytes handle_id = 8;
+  // Wall time when the attempt began.
+  uint64 started_epoch_ms = 9;
+  // Wall time when this fact was recorded.
+  uint64 recorded_epoch_ms = 10;
+  // Monotonic elapsed duration; not a wall-clock subtraction.
+  uint64 duration_ms = 11;
+  // Trusted actor projection.
+  AuditActor actor = 12;
+  // Actual file captured by the operation, if known.
+  optional bytes file_id = 13;
+  // Actual immutable version read or committed, if known.
+  optional Digest version_id = 14;
+  // Directory/list scope, or parent scope of an unknown lookup.
+  optional bytes scope_file_id = 15;
+  // Finite operation category.
+  AuditOperation operation = 16;
+  // Application, cache, replication or maintenance purpose.
+  AuditPurpose purpose = 17;
+  // Observed result, never guessed from an HTTP status.
+  AuditResult result = 18;
+  // Fixed failure category without arbitrary error text.
+  optional AuditErrorCode error_code = 19;
+  // Observed business commit state.
+  AuditCommitState commit_state = 20;
+  // Delivery at this layer, not consumption by a person.
+  AuditDeliveryState delivery_state = 21;
+  // Requested range offset when observed.
+  optional uint64 requested_offset_bytes = 22;
+  // Requested range length when observed.
+  optional uint64 requested_length_bytes = 23;
+  // Plaintext accepted at this boundary; absent differs from zero.
+  optional uint64 input_bytes = 24;
+  // Plaintext handed off at this boundary.
+  optional uint64 output_bytes = 25;
+  // Full version length, independent of input/output counts.
+  optional uint64 version_size_bytes = 26;
+  // Returned entries or aggregated gap/denial count.
+  optional uint64 result_count = 27;
+  // Accuracy of observed byte and item counts.
+  AuditCountAccuracy count_accuracy = 28;
+  // Source parent directory identity captured in the actual move snapshot.
+  optional bytes source_scope_file_id = 29;
+  // Destination parent directory identity captured in the actual move snapshot.
+  optional bytes destination_scope_file_id = 30;
+  // Identical successful mount callbacks summarized by this completion; absent means one, never 0 or 1.
+  optional uint64 callback_count = 31;
+}
+
+// [closed] Independent signed audit stream payload, outside the shared index.
+// Vault, author, sequence and key_epoch are carried by the authenticated CFSAUDT\n header.
+message AuditSegmentPayload {
+  // Previous physical audit segment hash; absent only at sequence one.
+  optional Digest previous_hash = 1;
+  // Author wall time at sealing, not a global order.
+  uint64 sealed_epoch_ms = 2;
+  // Strictly increasing event sequence, with no duplicate IDs.
+  repeated AuditEvent events = 3;
+}

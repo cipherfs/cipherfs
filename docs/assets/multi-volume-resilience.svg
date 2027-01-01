@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 430" width="1120" height="430" role="img" aria-label="CipherFS Heterogeneous Multi-Disk Pooling and Disk Failure Survival">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111a36"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="430" rx="18" fill="url(#bg2)"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="428.5" rx="17.25" fill="none" stroke="#2c3a6e" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="40" class="sans" font-size="19" font-weight="700" fill="#f8fafc">Mix Up to 64 Disks of Any Size — File-Level RAID 1/10 Replacement Without Array Lock-In</text>
+  <text x="32" y="62" class="sans" font-size="13" fill="#94a3b8">Whole-file replica placement (copies = 2) · Online add, drain &amp; repair · Single-disk independent offline recovery</text>
+
+  <!-- Logical Store Bar -->
+  <g transform="translate(32, 82)">
+    <rect width="1056" height="52" rx="10" fill="#162247" stroke="#3b539e" stroke-width="1.2"/>
+    <text x="18" y="31" class="sans" font-size="13.5" font-weight="700" fill="#ffffff">One Logical StoreId</text>
+    <rect x="190" y="13" width="136" height="26" rx="6" fill="#1f346b" stroke="#60a5fa"/>
+    <text x="258" y="30" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#dbeafe">File A · Contract</text>
+    <rect x="338" y="13" width="136" height="26" rx="6" fill="#1f346b" stroke="#818cf8"/>
+    <text x="406" y="30" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#e0e7ff">File B · Photos</text>
+    <rect x="486" y="13" width="136" height="26" rx="6" fill="#1f346b" stroke="#34d399"/>
+    <text x="554" y="30" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#d1fae5">File C · Archive</text>
+    <rect x="646" y="13" width="392" height="26" rx="6" fill="#101833" stroke="#33457d"/>
+    <text x="842" y="30" text-anchor="middle" class="mono" font-size="11.5" fill="#93c5fd">s/ · i/ · r/ mirrored on EVERY disk · c/ · k/ on copies disks</text>
+  </g>
+
+  <!-- Connector lines -->
+  <g stroke="#3e5394" stroke-width="2" fill="none">
+    <path d="M560,134 L560,152 M200,152 L920,152 M200,152 L200,168 M560,152 L560,168 M920,152 L920,168"/>
+  </g>
+
+  <!-- DISK 1 (Healthy) -->
+  <g transform="translate(32, 168)">
+    <rect width="332" height="148" rx="12" fill="#101b36" stroke="#10b981" stroke-width="1.5"/>
+    <text x="18" y="30" class="sans" font-size="15" font-weight="700" fill="#f8fafc">Disk 1 · 2 TB</text>
+    <rect x="234" y="14" width="80" height="22" rx="11" fill="#0d3328" stroke="#10b981"/>
+    <text x="274" y="29" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#6ee7b7">ONLINE</text>
+
+    <g transform="translate(18, 46)">
+      <rect width="142" height="34" rx="7" fill="#16294f" stroke="#60a5fa"/>
+      <text x="71" y="21" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#dbeafe">File A ✓</text>
+      <rect x="154" y="0" width="142" height="34" rx="7" fill="#16294f" stroke="#818cf8"/>
+      <text x="225" y="21" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#e0e7ff">File B ✓</text>
+    </g>
+    <g transform="translate(18, 92)">
+      <rect width="296" height="40" rx="7" fill="#0d152a" stroke="#243463"/>
+      <text x="12" y="17" class="mono" font-size="11" fill="#93c5fd">s/ i/ r/ c/ k/ · FORMAT.md · recover.py</text>
+      <text x="12" y="32" class="sans" font-size="11" fill="#94a3b8">Standard ext4 / APFS / NTFS folder</text>
+    </g>
+  </g>
+
+  <!-- DISK 2 (FAILED!) -->
+  <g transform="translate(394, 168)">
+    <rect width="332" height="148" rx="12" fill="#231221" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="7 5"/>
+    <text x="18" y="30" class="sans" font-size="15" font-weight="700" fill="#fecaca">Disk 2 · 4 TB</text>
+    <rect x="208" y="14" width="106" height="22" rx="11" fill="#45151f" stroke="#ef4444"/>
+    <text x="261" y="29" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#fca5a5">DISK FAILED</text>
+
+    <g transform="translate(18, 46)" opacity="0.55">
+      <rect width="142" height="34" rx="7" fill="#321826" stroke="#b91c1c"/>
+      <text x="71" y="21" text-anchor="middle" class="sans" font-size="12.5" fill="#fca5a5" text-decoration="line-through">File A</text>
+      <rect x="154" y="0" width="142" height="34" rx="7" fill="#321826" stroke="#b91c1c"/>
+      <text x="225" y="21" text-anchor="middle" class="sans" font-size="12.5" fill="#fca5a5" text-decoration="line-through">File C</text>
+    </g>
+    <g transform="translate(18, 92)">
+      <rect width="296" height="40" rx="7" fill="#2c131d" stroke="#7f1d1d"/>
+      <text x="148" y="17" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#fca5a5">Offline or Unplugged — No Data Lost!</text>
+      <text x="148" y="32" text-anchor="middle" class="sans" font-size="11" fill="#fda4af">Plug a new disk &amp; run `store volume repair`</text>
+    </g>
+  </g>
+
+  <!-- DISK 3 (Healthy) -->
+  <g transform="translate(756, 168)">
+    <rect width="332" height="148" rx="12" fill="#101b36" stroke="#10b981" stroke-width="1.5"/>
+    <text x="18" y="30" class="sans" font-size="15" font-weight="700" fill="#f8fafc">Disk 3 · 8 TB</text>
+    <rect x="234" y="14" width="80" height="22" rx="11" fill="#0d3328" stroke="#10b981"/>
+    <text x="274" y="29" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#6ee7b7">ONLINE</text>
+
+    <g transform="translate(18, 46)">
+      <rect width="142" height="34" rx="7" fill="#16294f" stroke="#818cf8"/>
+      <text x="71" y="21" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#e0e7ff">File B ✓</text>
+      <rect x="154" y="0" width="142" height="34" rx="7" fill="#16294f" stroke="#34d399"/>
+      <text x="225" y="21" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#d1fae5">File C ✓</text>
+    </g>
+    <g transform="translate(18, 92)">
+      <rect width="296" height="40" rx="7" fill="#0d152a" stroke="#243463"/>
+      <text x="12" y="17" class="mono" font-size="11" fill="#93c5fd">s/ i/ r/ c/ k/ · FORMAT.md · recover.py</text>
+      <text x="12" y="32" class="sans" font-size="11" fill="#94a3b8">Every file stays whole on one disk</text>
+    </g>
+  </g>
+
+  <!-- Bottom comparison verdict -->
+  <g transform="translate(32, 334)">
+    <rect width="516" height="74" rx="10" fill="#0e2722" stroke="#10b981" stroke-width="1.2"/>
+    <text x="18" y="26" class="sans" font-size="13.5" font-weight="700" fill="#6ee7b7">✓ All Files A · B · C Stay Readable &amp; Verified</text>
+    <text x="18" y="46" class="sans" font-size="12" fill="#cbd5e1">Reads fall back transparently; writes keep running while ≥ copies disks are online.</text>
+    <text x="18" y="63" class="sans" font-size="11.5" fill="#94a3b8">Zero silent bit-rot: every block is checked with BLAKE3 + XChaCha20-Poly1305.</text>
+  </g>
+
+  <g transform="translate(572, 334)">
+    <rect width="516" height="74" rx="10" fill="#131e3d" stroke="#60a5fa" stroke-width="1.2"/>
+    <text x="18" y="26" class="sans" font-size="13.5" font-weight="700" fill="#93c5fd">✓ Survives Catastrophic Multi-Disk Loss</text>
+    <text x="18" y="46" class="sans" font-size="12" fill="#cbd5e1">Unlike striped RAID 5/6, losing more than copies−1 disks never wipes the whole pool.</text>
+    <text x="18" y="63" class="sans" font-size="11.5" fill="#94a3b8">Any surviving disk exports its complete files offline with recover_stream.py.</text>
+  </g>
+</svg>

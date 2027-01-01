@@ -1,0 +1,86 @@
+[
+  {
+    "name": "rfc8032-empty",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": true
+  },
+  {
+    "name": "identity-public",
+    "public_key_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+    "signature_hex": "01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "identity-signature-point",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "01000000000000000000000000000000000000000000000000000000000000005fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "order-two-public",
+    "public_key_hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "signature_hex": "01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "order-two-signature-point",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "noncanonical-public",
+    "public_key_hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "signature_hex": "01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "noncanonical-signature-point",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "invalid-public",
+    "public_key_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "signature_hex": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "invalid-signature-point",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "scalar-at-order",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "signature_hex": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+    "message_hex": "",
+    "valid": false
+  },
+  {
+    "name": "mixed-order-signature-point",
+    "public_key_hex": "1f10dc09bc95a1b2a87fd5de44a6d520115db0cebaba14617488aba6c2b244e9",
+    "signature_hex": "4b6643d12dabb78e366d6254144eff180b09fb71e82eb608e3abcc0d99437b8036af215387961dc9b7bd01ac60dadbfe9484a159016464f51943c4f0abe70e08",
+    "message_hex": "6369706865726673206d697865642d6f726465722074657374206d657373616765",
+    "valid": false
+  },
+  {
+    "name": "mixed-order-public",
+    "public_key_hex": "11e4ac7849c61366a9d1bcde0f7949d6ea2a90af34f00292641d8b087cd6781e",
+    "signature_hex": "2cc1dbe79cdab46138360eea4a4e1262e7a7456d911a33452ed3e919c20a0eb63ad871bebc5da01cdbebe090eadfda11bf3c33383c8e9b1b47f61f3c54d79a0a",
+    "message_hex": "6369706865726673206d697865642d6f726465722074657374206d657373616765",
+    "valid": false
+  }
+]

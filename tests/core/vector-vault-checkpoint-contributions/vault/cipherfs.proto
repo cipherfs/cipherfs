@@ -1,0 +1,1002 @@
+syntax = "proto3";
+
+package cipherfs.v1;
+
+// Format-1 store schema. Only messages stored in a shared store or verified as
+// authenticated preimages of store records belong here.
+// All messages follow one wire encoding rule: non-decreasing field numbers,
+// shortest varints, singular/oneof fields at most once, and proto3 default
+// scalars omitted unless declared optional. Closed messages reject unknown
+// field numbers; open messages preserve them verbatim inside authenticated bytes.
+
+// Hash registry.
+enum HashAlgorithm {
+  // Invalid unspecified value; converters reject it without fallback.
+  HASH_ALGORITHM_UNSPECIFIED = 0;
+  // BLAKE3, ID 1 and text identifier b3.
+  HASH_ALGORITHM_BLAKE3 = 1;
+}
+
+// AEAD registry.
+enum AeadAlgorithm {
+  // Invalid unspecified value; converters reject it without fallback.
+  AEAD_ALGORITHM_UNSPECIFIED = 0;
+  // XChaCha20-Poly1305, ID 1 and text xchacha20poly1305.
+  AEAD_ALGORITHM_XCHACHA20_POLY1305 = 1;
+}
+
+// Signing algorithms are independent of public-key algorithms.
+enum SignatureAlgorithm {
+  // Invalid unspecified value; converters reject it without fallback.
+  SIGNATURE_ALGORITHM_UNSPECIFIED = 0;
+  // Ed25519 signing, numeric ID 1 and text ed25519.
+  SIGNATURE_ALGORITHM_ED25519 = 1;
+}
+
+// Public-key registry includes signing and sealed-box recipient keys.
+enum PublicKeyAlgorithm {
+  // Invalid unspecified value; converters reject it without fallback.
+  PUBLIC_KEY_ALGORITHM_UNSPECIFIED = 0;
+  // Ed25519 signing public key, numeric ID 1 and text ed25519.
+  PUBLIC_KEY_ALGORITHM_ED25519 = 1;
+  // X-Wing sealed-box recipient key, numeric ID 2 and text x-wing.
+  PUBLIC_KEY_ALGORITHM_X_WING = 2;
+}
+
+// Content retention role of a member.
+enum StorageRole {
+  // Invalid unspecified value; converters reject it without fallback.
+  STORAGE_ROLE_UNSPECIFIED = 0;
+  // Keeps all unretired content under the full-member behavior.
+  STORAGE_ROLE_FULL = 1;
+  // Keeps pinned and recently read content under the partial-member behavior.
+  STORAGE_ROLE_PARTIAL = 2;
+}
+
+// Permission declaration, independent of the Full/Partial content-retention role.
+enum AccessRole {
+  // Missing and unknown permission declarations are rejected.
+  ACCESS_ROLE_UNSPECIFIED = 0;
+  // Read and publish ordinary data.
+  ACCESS_ROLE_READ_WRITE = 1;
+  // Read data.
+  ACCESS_ROLE_READ_ONLY = 2;
+  // Administration, still subject to recovery admission restrictions.
+  ACCESS_ROLE_ADMIN = 3;
+}
+
+// Presentation namespace, authenticated alongside the immutable raw identity key.
+enum NamespaceKind {
+  // Missing and unknown values are rejected.
+  NAMESPACE_KIND_UNSPECIFIED = 0;
+  // Mutable canonical path over an immutable random creation key.
+  NAMESPACE_KIND_PATH = 1;
+  // Exact caller-supplied binary object key.
+  NAMESPACE_KIND_OBJECT = 2;
+}
+
+// Content schemes; each names its key derivation, nonce, tag, AAD layout and plaintext encoding.
+// A pack unit group may carry any positive 31-bit number, assigned here or not; numbers are never reused.
+enum ContentScheme {
+  // Invalid unspecified value; converters reject it without fallback.
+  CONTENT_SCHEME_UNSPECIFIED = 0;
+  // XChaCha20-Poly1305, random 24-byte nonce prefix, 16-byte tag, per-unit BLAKE3-derived key.
+  CONTENT_SCHEME_XCHACHA20_POLY1305_V1 = 1;
+  // The scheme 1 construction around one Zstandard frame of the plaintext instead of the plaintext.
+  CONTENT_SCHEME_ZSTD_XCHACHA20_POLY1305_V1 = 2;
+}
+
+// Causes of version retirement; open positive 31-bit enum (1..=2^31-1).
+enum RetirementReason {
+  // Invalid unspecified value; converters reject it without fallback.
+  RETIREMENT_REASON_UNSPECIFIED = 0;
+  // Retirement explicitly requested by the user.
+  RETIREMENT_REASON_EXPLICIT = 1;
+  // Retirement selected by the retention policy.
+  RETIREMENT_REASON_POLICY = 2;
+}
+
+// Explicit finality decision on a reclamation plan.
+enum AnchorPlanVerdict {
+  // Invalid absent verdict.
+  ANCHOR_PLAN_VERDICT_UNSPECIFIED = 0;
+  // The plan is accepted.
+  ANCHOR_PLAN_VERDICT_ACCEPTED = 1;
+  // The plan is rejected.
+  ANCHOR_PLAN_VERDICT_REJECTED = 2;
+}
+
+// Closed registry of immutable checkpoint contribution domains.
+enum CheckpointContributionKind {
+  // Zero is invalid and rejected by every format-1 reader.
+  CHECKPOINT_CONTRIBUTION_KIND_UNSPECIFIED = 0;
+  // Surviving version records inside the cut.
+  CHECKPOINT_CONTRIBUTION_KIND_ENTRIES = 1;
+  // Complete owner-published pack locators.
+  CHECKPOINT_CONTRIBUTION_KIND_LOCATORS = 2;
+  // Segment descriptors and proof carriers.
+  CHECKPOINT_CONTRIBUTION_KIND_SEGMENT_DESCRIPTORS = 3;
+  // Latest synchronization position per author inside the cut.
+  CHECKPOINT_CONTRIBUTION_KIND_POSITIONS = 4;
+  // Surviving retirement proposals and cancellations.
+  CHECKPOINT_CONTRIBUTION_KIND_RETIREMENTS = 5;
+  // Content-manifest pages keyed by digest, outside every author commitment.
+  CHECKPOINT_CONTRIBUTION_KIND_MANIFEST_PAGES = 6;
+}
+
+// [closed] Typed hash value; algorithm-dependent lengths are checked by converters.
+message Digest {
+  // Registered hash algorithm identifier.
+  HashAlgorithm algorithm = 1;
+  // Raw digest bytes of the exact length registered for this hash algorithm.
+  bytes value = 2;
+}
+
+// [closed] Typed signature value; Ed25519 values contain exactly 64 bytes.
+message Signature {
+  // Registered signature algorithm identifier, independent of public-key algorithms.
+  SignatureAlgorithm algorithm = 1;
+  // Raw signature bytes of the exact registered length.
+  bytes value = 2;
+}
+
+// [closed] Typed public key. Ed25519 values contain 32 bytes and X-Wing values contain 1,216 bytes.
+message PublicKey {
+  // Registered public-key algorithm identifier.
+  PublicKeyAlgorithm algorithm = 1;
+  // Raw public-key bytes of the exact registered length.
+  bytes value = 2;
+}
+
+// [closed] AEAD ciphertext including its authentication tag; AAD remains defined by its context.
+message AeadCiphertext {
+  // Registered numeric algorithm identifier, checked without fallback.
+  AeadAlgorithm algorithm = 1;
+  // AEAD nonce of the exact length required by the authenticated algorithm.
+  bytes nonce = 2;
+  // Encrypted bytes including the authentication tag.
+  bytes ciphertext = 3;
+}
+
+// [closed] Typed ciphertext emitted by the recipient key encapsulation mechanism.
+message KemCiphertext {
+  // Registered suite identifier shared with the corresponding recipient key.
+  PublicKeyAlgorithm algorithm = 1;
+  // Raw KEM ciphertext bytes of the exact registered length.
+  bytes value = 2;
+}
+
+// [closed] Asymmetric sealed box for a recipient supplied by the enclosing context.
+message SealedBox {
+  // X-Wing ciphertext used to derive the outer AEAD key.
+  KemCiphertext kem_ciphertext = 1;
+  // Encrypted bytes including the authentication tag.
+  AeadCiphertext ciphertext = 2;
+}
+
+// [closed] Detached signature carrier; signs "<domain>\0<body>" where domain is supplied by context.
+// Mathematical signature validity alone does not authorize this signer.
+message SignedBytes {
+  // Original body bytes, retained verbatim rather than decoded and re-encoded.
+  bytes body = 1;
+  // Signature over "<domain>\0<body>" as defined by the enclosing context.
+  Signature signature = 2;
+  // Public key used to verify the signature; trusted authority is checked separately.
+  PublicKey signer_public_key = 3;
+}
+
+// [closed] Explicit empty marker for tombstones and empty file content.
+message Empty {}
+
+// [closed] Independently saved public anchor, never obtained solely from an untrusted object listing.
+message TrustAnchor {
+  // Exact 16-byte random vault identity.
+  bytes vault_id = 1;
+  // Permanent 32-byte identity of the genesis segment author.
+  bytes genesis_device_id = 2;
+  // BLAKE3 of the complete authenticated genesis segment wire bytes.
+  Digest genesis_hash = 3;
+}
+
+// [closed] One epoch key entry inside a sealed epoch-key bundle.
+message EpochKeyMaterial {
+  // BLAKE3-derived key-epoch identity.
+  Digest key_epoch = 1;
+  // Exactly 32 secret bytes, preserving the sealed/storage boundary.
+  bytes key_secret = 2;
+}
+
+// [closed] Epoch-key map ordered by typed epoch identity, without duplicate keys.
+message EpochKeyBundle {
+  // Epoch-key map ordered by typed epoch identity, without duplicate keys.
+  repeated EpochKeyMaterial keys = 1;
+}
+
+// [closed] Exact causal reference to original complete segment wire bytes.
+message SegmentRef {
+  // Permanent 32-byte identity of the referenced segment author.
+  bytes device_id = 1;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 2;
+  // BLAKE3 of the exact referenced complete segment wire bytes.
+  Digest hash = 3;
+}
+
+// [closed] Sparse authority tip binding both authority and ordinary signed-chain positions.
+message AuthorityRef {
+  // Permanent 32-byte author identity, independently authenticated through prior authority.
+  bytes device_id = 1;
+  // Nonzero authority-only sequence, never larger than segment_sequence.
+  uint64 authority_sequence = 2;
+  // Exact nonzero ordinary segment position containing this authority input.
+  uint64 segment_sequence = 3;
+  // BLAKE3 of the complete original signed authority segment.
+  Digest hash = 4;
+}
+
+// [closed] c/<publisher>/<pub_seq-shard>/<pub_seq>-b3-<hash>-<len> immutable checkpoint manifest reference.
+message CheckpointManifestObject {
+  // Permanent 32-byte publisher identity.
+  bytes publisher_device_id = 1;
+  // Independent nonzero publisher-local checkpoint publication sequence.
+  uint64 publication_sequence = 2;
+  // BLAKE3 of the complete immutable manifest container.
+  Digest hash = 3;
+  // Complete physical length in bytes, nonzero.
+  uint64 length_bytes = 4;
+}
+
+// [closed] Exact content-addressed k/ page reference, carrying no implied authority.
+message PageReference {
+  // BLAKE3 of all physical page bytes.
+  Digest hash = 1;
+  // Complete nonzero physical length in bytes.
+  uint64 length_bytes = 2;
+}
+
+// [closed] An ordered list of k/ pages: the number of data pages and, unless empty, the top page.
+message PageList {
+  // Number of data pages, excluding branches; tree depth follows from it.
+  uint64 count = 1;
+  // Sole page of a one-page list or its top branch; absent when empty.
+  PageReference top = 2;
+}
+
+// [closed] Atomic multi-segment batch 1-based membership; identity follows from author and first part chain.
+message BatchPart {
+  // One-based part number within this batch.
+  uint32 part = 1;
+  // Total number of parts in the atomic batch.
+  uint32 count = 2;
+}
+
+// [closed] Sparse permission context of a segment; sequence is derived from previous_authority and carries_authority.
+message SegmentAuthority {
+  // Last prior own permission carrier; absent before the author's first permission segment.
+  AuthorityRef previous_authority = 1;
+  // Foreign permission tips past the base anchor's authority tips, strictly ordered by device_id.
+  repeated AuthorityRef dependencies = 2;
+  // True when this segment carries any authority or policy record (IndexRecordBody tags 16..=79).
+  bool carries_authority = 3;
+}
+
+// [open] Open causal and permission context shared verbatim between SegmentPayload and CheckpointSegmentInput.
+message SegmentContext {
+  // BLAKE3 of the author's immediately preceding segment; absent only at sequence one.
+  Digest previous_hash = 1;
+  // Original sealing time in Unix epoch milliseconds.
+  uint64 sealed_epoch_ms = 2;
+  // Atomic batch membership; present only for a multi-segment batch.
+  BatchPart batch = 3;
+  // Admitted base anchor digest (or genesis hash); absent only for the independently pinned genesis segment.
+  Digest base_anchor = 4;
+  // Other authors whose known position lies past the base anchor's cut, strictly ordered by device_id.
+  repeated SegmentRef author_list = 5;
+  // Sparse permission context of this segment.
+  SegmentAuthority authority = 6;
+}
+
+// [closed] Complete original record body carrier inside a segment.
+message IndexRecord {
+  // Original IndexRecordBody bytes, retained verbatim rather than decoded and re-encoded.
+  bytes body = 1;
+  // Original local commit time in Unix epoch milliseconds; sealing does not change it.
+  uint64 committed_epoch_ms = 2;
+}
+
+// [closed] Encrypted segment plaintext. The prefix carries vault_id, author and sequence. The epoch follows it.
+message SegmentPayload {
+  // Encoded SegmentContext bytes (open message); copied verbatim into CheckpointSegmentInput.
+  bytes context = 1;
+  // Original record carriers in ordinal order.
+  repeated IndexRecord records = 2;
+}
+
+// [closed] Canonical payload of a signed CFSRCVR\n recovery object under r/.
+message RecoveryPayload {
+  // Independently checked genesis trust anchor bound by this recovery object.
+  TrustAnchor trust_anchor = 1;
+  // BLAKE3-derived key-epoch identity of the latest epoch covered by this recovery object.
+  Digest key_epoch = 2;
+  // X-Wing public key of the recovery recipient.
+  PublicKey recovery_public_key = 3;
+  // EpochKeyBundle sealed to recovery_public_key with context prefix80 || u32be(1) || key_epoch32.
+  SealedBox sealed_keys = 4;
+}
+
+// [closed] Decode only after its containing segment has authenticated the original body.
+// A missing or unknown variant rejects the complete segment; records are never filtered.
+// Variants 16..=79 advance the sparse authority chain (carries_authority = true) and produce no shard contributions.
+// Variants 112..=127 are isolated proof records carried only in proof segments.
+message IndexRecordBody {
+  // Exactly one known record variant; missing or unknown variants reject the whole segment.
+  oneof kind {
+    // Raw VersionBody preimage bytes, preserved without re-encoding for version identity hashing.
+    bytes version = 1;
+    // Owner's sole immutable pack publication and complete unit catalogue.
+    PackLocator pack_locator = 2;
+    // One leaf page of a content manifest, addressed by its digest.
+    ManifestLeaf manifest_leaf = 3;
+    // The root page of a content manifest, addressed by its digest.
+    ManifestRoot manifest_root = 4;
+    // Anchored genesis marker; the segment header carries the genesis key epoch.
+    Genesis genesis = 16;
+    // Original member admission, including enrollment capability and optional recovery proof.
+    MemberRecord member = 17;
+    // Self-authored optional member attribute or capability change.
+    MemberUpdate member_update = 18;
+    // Declaration that a member is dormant at an exact position.
+    MemberDormant member_dormant = 19;
+    // Returning member's return marker; its admitted anchor is the segment's base_anchor.
+    MemberActive member_active = 20;
+    // New key-epoch opening, sealed key material and optional recovery rotation signature.
+    EpochKeys epoch_keys = 32;
+    // Supplemental per-member key wraps for an already-opened key epoch.
+    EpochWrap epoch_wrap = 33;
+    // Revocation of a member; cutoff and new epoch follow from the segment's complete past and EpochKeys.
+    Revocation revocation = 34;
+    // Independent recognition of an exact original recovery admission.
+    RecoveryRatification recovery_ratification = 48;
+    // Provisional recovery member's notice requesting management authority.
+    RecoveryClaim recovery_claim = 49;
+    // Eligible existing member's veto of a recovery claim.
+    RecoveryObjection recovery_objection = 50;
+    // Claimant's management activation at or after the claim's notice deadline.
+    RecoveryClaimActivation recovery_claim_activation = 51;
+    // Authorized vault-wide rotation, recovery-notice, dormancy and local-only policy.
+    VaultPolicy vault_policy = 64;
+    // Authorized vault-wide retention policy.
+    RetentionPolicy retention_policy = 65;
+    // Raw RetirementBody preimage bytes, preserved without re-encoding for retirement identity hashing.
+    bytes retirement = 80;
+    // Cancellation of a retirement proposal.
+    RetirementCancellation retirement_cancellation = 81;
+    // Publisher's own relative content and per-store synchronization positions.
+    SyncPosition sync_position = 96;
+    // Independent author's approval of one exact immutable checkpoint manifest.
+    CheckpointAttestation checkpoint_attestation = 112;
+    // Canonical candidate for a finality anchor.
+    AnchorCandidate anchor_candidate = 113;
+    // Vote by the carrying segment author for a candidate.
+    AnchorVote anchor_vote = 114;
+    // Exact store reclamation plan for an anchor candidate.
+    ReclamationPlan reclamation_plan = 115;
+    // Executor's confirmation that an accepted plan's objects are absent.
+    ReclamationCompleted reclamation_completed = 116;
+  }
+}
+
+// [open] Preimage for the "cipherfs version id v1" domain label.
+message VersionBody {
+  // Required critical namespace kind; zero and unknown values are rejected.
+  NamespaceKind namespace_kind = 1;
+  // PATH creation token, exactly 16 bytes, or an exact OBJECT key of 1-1024 bytes.
+  bytes object_key = 2;
+  // Superseded heads retain their authored order; duplicate or self parents are rejected.
+  repeated Digest parents = 3;
+  // Canonical vault-relative path for PATH, or empty for OBJECT.
+  string path = 4;
+  // Exactly one known entry variant; also determines entry_kind (file=1, directory=2) for FileId derivation.
+  oneof version {
+    // Live file content references and metadata (entry_kind = 1).
+    ContentBody content = 16;
+    // Explicit live directory entry (entry_kind = 2; forbidden for OBJECT).
+    DirectoryBody directory = 17;
+    // Explicit deletion of a file entry (entry_kind = 1).
+    Empty file_tombstone = 18;
+    // Explicit deletion of a directory entry (entry_kind = 2; forbidden for OBJECT).
+    Empty directory_tombstone = 19;
+  }
+}
+
+// [open] Logical content of a file: metadata and one reference to its ordered plaintext units.
+// Length and unit count are derived from the units, never stored.
+message ContentBody {
+  // File modification time as signed Unix epoch nanoseconds.
+  sint64 mtime_epoch_ns = 1;
+  // Best-effort executable permission.
+  bool executable = 2;
+  // Missing denotes the root; an explicit subtree identity is exactly 16 bytes and never all zero.
+  optional bytes subtree_id = 3;
+  // Missing denotes application/octet-stream; explicit values are lowercase type/subtype.
+  optional string content_type = 4;
+  // Sorted by key bytes, unique keys, bounded by the reader attribute limit.
+  repeated Attribute attributes = 5;
+  // True for a symbolic link; only NAMESPACE_KIND_PATH is allowed, content_type must be absent, and content must be one unit of 1..=12,288 UTF-8 bytes without NUL.
+  bool is_symlink = 6;
+  // Exactly one branch; each unit count has exactly one legal branch.
+  oneof content {
+    // No units: the empty file.
+    Empty empty = 16;
+    // Exactly one unit, inline.
+    UnitRef unit = 17;
+    // Two or more units: the digest of their single leaf page, or of the root over their leaf pages.
+    Digest content_root = 18;
+  }
+}
+
+// [open] An explicit directory entry with its open attributes.
+message DirectoryBody {
+  // Sorted by unique key bytes. Readers accept 65,536 key and value bytes in total. Writers default to 4,096.
+  repeated Attribute attributes = 1;
+}
+
+// [open] One open key-value attribute of an entry.
+message Attribute {
+  // UTF-8, 1 to 255 bytes, containing at least one dot; text before the first dot is the namespace.
+  string key = 1;
+  // Opaque bytes, except for values this specification defines in the cipherfs namespace.
+  bytes value = 2;
+}
+
+// [closed] One plaintext content unit, independent of how and where it is encrypted.
+message UnitRef {
+  // Keyed BLAKE3 of the plaintext unit under the subtree's unit identity key.
+  Digest unit_id = 1;
+  // Plaintext length in bytes, 1 to 16,777,216.
+  uint32 plaintext_length_bytes = 2;
+}
+
+// [closed] One leaf page of a content manifest: a closed canonical message.
+message ManifestLeaf {
+  // One to 4,096 units in plaintext order; a unit identity may repeat.
+  repeated UnitRef units = 1;
+}
+
+// [closed] The root of a content manifest over more than 4,096 units: a closed canonical message.
+message ManifestRoot {
+  // Two to 65,536 leaf-page digests in plaintext order; every page but the last holds 4,096 units.
+  repeated Digest leaves = 1;
+}
+
+// [open] Sole immutable owner publication of a pack and its complete unit catalogue.
+// The pack owner is the carrying segment's author.
+message PackLocator {
+  // Nonzero owner-local allocation number, published at most once per author.
+  uint64 slot = 1;
+  // BLAKE3 of the complete pack ciphertext bytes.
+  Digest hash = 2;
+  // Exact pack length in bytes, 1 to 33,554,432.
+  uint64 length_bytes = 3;
+  // Units grouped by encryption; ranges cover [0, length_bytes) without gaps or overlap.
+  repeated PackUnitGroup groups = 4;
+}
+
+// [open] Units of one pack sharing a scheme, key epoch and subtree.
+message PackUnitGroup {
+  // Positive 31-bit open content scheme number (1..=2^31-1; see ContentScheme registry). Unknown numbers are kept unchanged and left unopened.
+  uint32 scheme = 1;
+  // Key epoch every unit in the group is encrypted under.
+  Digest key_epoch = 2;
+  // Missing denotes the root; an explicit subtree identity is exactly 16 bytes and never all zero.
+  optional bytes subtree_id = 3;
+  // At least one unit; a unit identity appears at most once across a pack.
+  repeated PackUnit units = 4;
+}
+
+// [open] One ciphertext unit's bounded range within a pack.
+message PackUnit {
+  // Identity of the plaintext unit this range encrypts.
+  Digest unit_id = 1;
+  // Byte offset of the unit within its pack.
+  uint64 offset_bytes = 2;
+  // Ciphertext length in bytes, including nonce and tag.
+  uint64 ciphertext_length_bytes = 3;
+}
+
+// [open] Anchored genesis marker; the genesis key epoch is carried by the genesis segment header.
+message Genesis {}
+
+// [open] Complete set of content schemes a member opens.
+message ContentSchemeSet {
+  // Strictly increasing scheme numbers from 1 to 2^31 - 1, including 1 and 2.
+  repeated uint32 schemes = 1;
+}
+
+// [open] Original admission; materialized name, role and capabilities never rewrite this body.
+message MemberRecord {
+  // Permanent 32-byte identity of the admitted device.
+  bytes device_id = 1;
+  // Permanent 32-byte identity that admitted this device, or itself for genesis/recovery self-admission.
+  bytes added_by_device_id = 2;
+  // X-Wing recipient public key for sealed epoch material.
+  PublicKey key_exchange_public_key = 3;
+  // Immutable permission declaration; missing and unknown values are rejected.
+  AccessRole access_role = 4;
+  // Member content-retention role.
+  StorageRole storage_role = 5;
+  // Human-readable member name.
+  string name = 6;
+  // Nonempty UTF-8 display label, at most 1,024 bytes. Writers default to 256 bytes.
+  string owner_label = 7;
+  // Self-advertised wire format ceiling, required to be at least 1.
+  uint32 max_format = 8;
+  // Content schemes this member opens at admission; absent means schemes 1 and 2.
+  ContentSchemeSet readable_content_schemes = 9;
+  // Key epoch bound into the admission bundle AAD and recovery enrollment proof.
+  Digest enrollment_key_epoch = 10;
+  // Canonical epoch-key bundle sealed to the admitted device.
+  SealedBox sealed_epoch_key_bundle = 11;
+  // Absent for ordinary enrollment; signer must match the trusted recovery verifier over RecoveryEnrollmentBody.
+  SignedBytes recovery_proof = 16;
+}
+
+// [open] Original recovery-approved admission preimage, signed under "cipherfs recovery enrollment v1\0<body>".
+message RecoveryEnrollmentBody {
+  // Exact 16-byte random vault identity.
+  bytes vault_id = 1;
+  // Permanent 32-byte identity of the device requesting recovery enrollment.
+  bytes device_id = 2;
+  // X-Wing recipient public key for sealed epoch material.
+  PublicKey key_exchange_public_key = 3;
+  // Permission declaration of the approved self-Member.
+  AccessRole access_role = 4;
+  // Member content-retention role.
+  StorageRole storage_role = 5;
+  // Human-readable member name.
+  string name = 6;
+  // Exact display label of the approved self-Member.
+  string owner_label = 7;
+  // Maximum supported wire format, required to be at least 1.
+  uint32 max_format = 8;
+  // Content schemes this member opens; absent means schemes 1 and 2.
+  ContentSchemeSet readable_content_schemes = 9;
+  // Epoch whose recovery authority authorized the original self-admission.
+  Digest enrollment_key_epoch = 10;
+}
+
+// [open] Self-authored member update; the updated member is always the carrying segment's author.
+message MemberUpdate {
+  // Optional replacement member name; absent means unchanged.
+  optional string name = 1;
+  // Optional replacement content-retention role; absent means unchanged.
+  optional StorageRole storage_role = 2;
+  // Optional self-advertised format ceiling, at least 1; absent means unchanged.
+  optional uint32 max_format = 3;
+  // Content schemes this member opens; absent means unchanged.
+  ContentSchemeSet readable_content_schemes = 4;
+}
+
+// [open] Dormancy declaration bound to the member's exact last observed position; device is last_position.device_id.
+message MemberDormant {
+  // Exact last observed segment of the dormant member.
+  SegmentRef last_position = 1;
+  // Sealing time of last_position in Unix epoch milliseconds.
+  uint64 last_position_epoch_ms = 2;
+  // Declaration observation time in Unix epoch milliseconds.
+  uint64 observed_epoch_ms = 3;
+  // Offline-member limit in milliseconds, captured from the declarer's causal VaultPolicy.
+  uint64 offline_member_max_ms = 4;
+}
+
+// [open] Returning member's marker; its admitted anchor is the carrying segment's base_anchor.
+message MemberActive {}
+
+// [open] One entry of an epoch's per-member sealed-key map.
+message DeviceKeyWrap {
+  // Permanent 32-byte identity of the device receiving the wrapped key.
+  bytes device_id = 1;
+  // Epoch-key material sealed to the recipient named by device_id.
+  SealedBox sealed_key = 2;
+}
+
+// [open] New key-epoch opening; generation, excluded set and opening time are derived from parents, same-segment revocations and committed_epoch_ms.
+message EpochKeys {
+  // BLAKE3-derived key-epoch identity of the newly opened random key.
+  Digest key_epoch = 1;
+  // Known epoch heads at publication, nonempty and distinct.
+  repeated Digest parents = 2;
+  // Strictly ordered decryption-only epochs, disjoint from parents, genesis epoch and self.
+  repeated Digest historical_key_epochs = 3;
+  // Canonical EpochKeyBundle of listed parent and historical keys encrypted under the new epoch key.
+  AeadCiphertext previous_key_under_new = 4;
+  // Per-member wraps ordered by device_id, without duplicates or excluded devices.
+  repeated DeviceKeyWrap wraps = 5;
+  // X-Wing public key of the recovery recipient, when recovery is configured.
+  PublicKey recovery_public_key = 16;
+  // Distinct Ed25519 verification key for recovery enrollment approvals, paired with recovery_public_key.
+  PublicKey recovery_verification_public_key = 17;
+  // New epoch key sealed to recovery_public_key.
+  SealedBox recovery_wrap = 18;
+  // Signature by recovery_verification_public_key over the recovery rotation preimage; required when recovery keys differ from all parents.
+  Signature recovery_rotation = 19;
+}
+
+// [open] Supplemental per-member key wraps for an already-opened key epoch.
+message EpochWrap {
+  // Previously opened key epoch receiving supplemental wraps.
+  Digest key_epoch = 1;
+  // Per-member wraps ordered by device_id, without duplicates or excluded devices.
+  repeated DeviceKeyWrap wraps = 2;
+}
+
+// [open] Member revocation; cutoff is the device's position in the segment's complete past and new epoch is opened by EpochKeys in the same segment.
+message Revocation {
+  // Permanent 32-byte identity of the revoked device.
+  bytes device_id = 1;
+}
+
+// [open] Independent admin recognition of an exact original recovery self-admission; device is introduction.device_id and epoch is the segment header epoch.
+message RecoveryRatification {
+  // Exact original self-admission segment (sequence 1) being independently recognized.
+  SegmentRef introduction = 1;
+}
+
+// [open] Provisional recovery member's request for management authority; device is author, introduction is author's sequence 1, notice starts at committed_epoch_ms.
+message RecoveryClaim {}
+
+// [open] Eligible existing member's explicit veto of a recovery claim.
+message RecoveryObjection {
+  // Exact signed segment containing the claim.
+  SegmentRef claim = 1;
+}
+
+// [open] Claimant's activation at or after the claim's policy-defined notice deadline.
+message RecoveryClaimActivation {
+  // Exact signed segment containing the claim.
+  SegmentRef claim = 1;
+}
+
+// [open] Vault-wide management policy, resolved by causality, then committed_epoch_ms and original-body BLAKE3.
+message VaultPolicy {
+  // Key epoch lifetime in milliseconds; zero disables scheduled rotation.
+  uint64 key_epoch_rotation_ms = 1;
+  // Recovery notice duration in milliseconds; at least one day, default seven days without a record.
+  uint64 recovery_notice_ms = 2;
+  // Milliseconds without a new position before a manager may declare a member dormant; at least one day, default 90 days when absent.
+  optional uint64 offline_member_max_ms = 3;
+  // Gitignore-syntax patterns; a matching new entry is created local-only on its creating device.
+  repeated string local_only_patterns = 4;
+  // File names read as gitignore-syntax rule files in the synchronized tree.
+  repeated string local_only_rule_files = 5;
+}
+
+// [open] Vault-wide retention policy, resolved by causality, then committed_epoch_ms and original-body BLAKE3.
+message RetentionPolicy {
+  // Age after which non-current versions are proposed for retirement, in milliseconds.
+  uint64 version_max_age_ms = 1;
+  // Age after which deleted files are proposed for retirement, in milliseconds.
+  uint64 trash_max_age_ms = 2;
+  // Versions kept for each file regardless of age.
+  uint32 min_versions_per_file = 3;
+  // Cancellation window before a proposal is judged, in milliseconds.
+  uint64 grace_ms = 4;
+  // Local content margin after the grace deadline, in milliseconds.
+  uint64 local_drop_margin_ms = 5;
+  // Store content delay after the local drop deadline, in milliseconds.
+  uint64 store_gc_delay_ms = 6;
+}
+
+// [open] Retirement preimage; device_id must equal segment author and pending_since_epoch_ms must equal committed_epoch_ms.
+message RetirementBody {
+  // Permanent 32-byte author identity bound into the retirement preimage.
+  bytes device_id = 1;
+  // Proposal commit instant as Unix epoch milliseconds, equal to IndexRecord.committed_epoch_ms.
+  uint64 pending_since_epoch_ms = 2;
+  // Version identities proposed for retirement.
+  repeated Digest targets = 3;
+  // Positive 31-bit open retirement reason number (1..=2^31-1; see RetirementReason registry).
+  uint32 reason = 4;
+}
+
+// [open] Cancellation of one retirement proposal.
+message RetirementCancellation {
+  // Retirement proposal identity being cancelled.
+  Digest id = 1;
+}
+
+// [open] One entry keyed by permanent device identity.
+message DeviceSequence {
+  // Permanent 32-byte identity of the device whose sequence is recorded.
+  bytes device_id = 1;
+  // Sequence number in the represented device's signed log.
+  uint64 sequence = 2;
+}
+
+// [open] Relative position map encoded against either zero or the carrying segment's base anchor cut.
+message PositionList {
+  // Unlisted authors default to zero when false, or to their base-anchor cut position when true.
+  bool rest_at_base = 1;
+  // Explicit per-author positions differing from the default, strictly ordered by device_id.
+  repeated DeviceSequence entries = 2;
+}
+
+// [open] Per-store relative position table keyed by exact 16-byte StoreId.
+message StorePosition {
+  // Exact 16-byte random store identity.
+  bytes store_id = 1;
+  // Relative device positions published to this store.
+  PositionList positions = 2;
+}
+
+// [open] Publishing device's own relative content and per-store positions.
+message SyncPosition {
+  // Relative device positions whose content the publisher holds.
+  PositionList content = 1;
+  // Store-keyed map of the publisher's per-store device positions, strictly ordered by store_id.
+  repeated StorePosition stores = 2;
+}
+
+// [closed] Canonical immutable checkpoint input inside a shard.
+message CheckpointContribution {
+  // Fixed logical key (44 B for record kinds, 40 B for segment descriptors, 32 B for manifest pages).
+  bytes key = 1;
+  // Canonical input value bytes.
+  bytes value = 2;
+}
+
+// [closed] Bounded plaintext of one checkpoint shard page (PageKind = 1).
+// Record contribution values (kinds 1, 2, 4, 5) encode IndexRecord directly.
+message CheckpointShardPayload {
+  // Strictly increasing unique logical keys within this shard.
+  repeated CheckpointContribution contributions = 1;
+}
+
+// [closed] Exact immutable segment descriptor contribution value (kind 3).
+// A proof carrier holds only proof_source (field 16); fields 1 to 6 are absent and derived from it.
+message CheckpointSegmentInput {
+  // BLAKE3 of the complete original signed segment bytes; author and sequence come from the 40-byte key.
+  Digest hash = 1;
+  // Original segment index encryption epoch.
+  Digest key_epoch = 2;
+  // Original authenticated wire format.
+  uint32 format = 3;
+  // Exact encoded SegmentContext bytes copied verbatim from the original segment.
+  bytes context = 4;
+  // Exact original record count, including zero.
+  uint32 record_count = 5;
+  // Exact complete original signed segment length in bytes.
+  uint64 source_length_bytes = 6;
+  // Complete signed segment wire bytes of a proof carrier, alone in this message.
+  bytes proof_source = 16;
+}
+
+// [closed] Catalogue leaf entry describing one immutable contribution shard; ordered by (kind, first_input_key).
+message CheckpointShardReference {
+  // Contribution kind carried by every entry of this shard (kinds 1 to 6).
+  CheckpointContributionKind kind = 1;
+  // Exact physical k/ page reference.
+  PageReference page = 2;
+  // First logical input key in this shard.
+  bytes first_input_key = 3;
+  // Last logical input key in this shard.
+  bytes last_input_key = 4;
+  // Exact nonzero contribution count in this shard.
+  uint64 contribution_count = 5;
+}
+
+// [closed] Bounded child reference of the recursive checkpoint catalogue; ordered by (first_kind, first_key).
+message CheckpointCatalogueReference {
+  // Complete physical k/ page reference.
+  PageReference page = 1;
+  // Zero for a leaf page; branches point only to children one level below.
+  uint32 level = 2;
+  // Contribution kind of the first entry covered by this subtree; UNSPECIFIED only for an empty root.
+  CheckpointContributionKind first_kind = 3;
+  // First input key covered by this subtree; empty only for an empty root.
+  bytes first_key = 4;
+  // Contribution kind of the last entry covered by this subtree; UNSPECIFIED only for an empty root.
+  CheckpointContributionKind last_kind = 5;
+  // Last input key covered by this subtree; empty only for an empty root.
+  bytes last_key = 6;
+}
+
+// [closed] One closed catalogue entry; pages are homogeneous leaves or branches.
+message CheckpointCatalogueEntry {
+  // Exactly one entry kind, matching the enclosing catalogue page level.
+  oneof kind {
+    // A leaf's complete immutable shard reference.
+    CheckpointShardReference shard = 1;
+    // A branch's exact authenticated child page reference.
+    CheckpointCatalogueReference child = 2;
+  }
+}
+
+// [closed] Bounded plaintext of one checkpoint catalogue page (PageKind = 2).
+message CheckpointCataloguePayload {
+  // Zero for a leaf, otherwise the exact child level plus one.
+  uint32 level = 1;
+  // At most 128 strictly ordered entries; only the root leaf may be empty.
+  repeated CheckpointCatalogueEntry entries = 2;
+}
+
+// [closed] Exact contribution count for one author-scoped contribution kind (kinds 1 to 5).
+message CheckpointAuthorKindCount {
+  // Closed CheckpointContributionKind value in strictly increasing order (1 to 5).
+  CheckpointContributionKind kind = 1;
+  // Exact immutable contribution count for this kind.
+  uint64 contribution_count = 2;
+}
+
+// [closed] Canonical per-author commitment preimage hashed under "cipherfs checkpoint author root v1".
+message CheckpointAuthorCommitment {
+  // Exact 16-byte vault identity.
+  bytes vault_id = 1;
+  // Admitted base anchor digest (or genesis hash).
+  Digest base_anchor = 2;
+  // Permanent 32-byte author identity.
+  bytes author_device_id = 3;
+  // Exact counts for all five author-scoped kinds (1 to 5), including zero counts.
+  repeated CheckpointAuthorKindCount kind_counts = 4;
+  // Single full 2,048-byte LtHash-2048-16 sum over all contributions of this author across kinds 1 to 5.
+  bytes lthash = 5;
+}
+
+// [closed] One author's complete immutable contribution-set commitment, including empty sets.
+message CheckpointAuthorRoot {
+  // Domain-separated BLAKE3 of CheckpointAuthorCommitment.
+  Digest root = 1;
+  // Exact total immutable contribution count for this author across kinds 1 to 5.
+  uint64 contribution_count = 2;
+}
+
+// [closed] Authenticated index sizing inputs for this checkpoint cut.
+message CheckpointIndexSizeSummary {
+  // Total sealed catalogue and shard bytes, counting each physical k/ page once.
+  uint64 catalogue_and_shard_length_bytes = 1;
+  // Total sealed archive page bytes, counting each physical k/ page once.
+  uint64 archive_length_bytes = 2;
+  // Total exact signed record body bytes, counted by source position.
+  uint64 original_record_body_length_bytes = 3;
+  // Number of signed records by source position.
+  uint64 original_record_count = 4;
+  // Number of content unit occurrences in the retained version bodies and manifest leaf pages.
+  uint64 unit_reference_count = 5;
+}
+
+// [closed] Canonical encrypted plaintext of a signed CFSCMAN\n checkpoint manifest.
+// Vault identity is carried by the 80 B signed prefix.
+message CheckpointManifest {
+  // Admitted predecessor anchor digest, or the pinned genesis hash for the initial history.
+  Digest base_anchor = 1;
+  // Complete causal cut, strictly ordered by device_id with no duplicates.
+  repeated SegmentRef cut = 2;
+  // Sparse authority tips, strictly ordered by device_id and bounded by cut.
+  repeated AuthorityRef authority_tips = 3;
+  // Exact authenticated recursive catalogue root reference.
+  CheckpointCatalogueReference catalogue_root = 4;
+  // Exactly one complete-set root for every cut author, in the same device_id order.
+  repeated CheckpointAuthorRoot author_roots = 5;
+  // Page list for signed authority, policy, batch-companion and dormancy-observed originals. Omit when empty.
+  PageList authority_archive_pages = 6;
+  // Page list for canonical predecessor AnchorArchive proofs from height 1 through base_anchor. Omit when empty.
+  PageList anchor_archive_pages = 7;
+  // Required sizing inputs validated against the authenticated cut.
+  CheckpointIndexSizeSummary index_size_summary = 8;
+}
+
+// [open] Independent author's approval of one exact immutable checkpoint manifest.
+message CheckpointAttestation {
+  // BLAKE3 of the complete signed manifest container.
+  Digest manifest_hash = 1;
+}
+
+// [closed] Finality decision for one reclamation plan.
+message AnchorPlanDecision {
+  // Identity of the exact plan.
+  Digest plan = 1;
+  // Accepted or rejected; zero is invalid.
+  AnchorPlanVerdict verdict = 2;
+  // Permanent 32-byte identity of the device that published the plan.
+  bytes author_device_id = 3;
+}
+
+// [closed] One Fenwick binary-carry generation of compacted items.
+message CompactedGeneration {
+  // Inclusive end anchor height of this generation.
+  uint64 end_height = 1;
+  // Homogeneous leaf page list (PageKind 33 for versions, PageKind 37 for packs).
+  PageList pages = 2;
+}
+
+// [closed] Canonical finality claim; its encoding is limited to 3 MiB.
+message AnchorCandidate {
+  // Format number; must be 1.
+  uint32 format = 1;
+  // Exact 16-byte vault identity.
+  bytes vault_id = 2;
+  // Preceding anchor identity digest, or the pinned genesis hash at height 1.
+  Digest previous_anchor = 3;
+  // Successor height of the preceding anchor, starting at 1.
+  uint64 height = 4;
+  // Complete checkpoint manifest object reference.
+  CheckpointManifestObject checkpoint = 5;
+  // Cut positions past the preceding anchor's cut, in strict device_id order.
+  repeated SegmentRef author_list = 6;
+  // Authority tips past the preceding anchor's tips, in strict device_id order.
+  repeated AuthorityRef authority_tips = 7;
+  // Digest of the successor signer configuration.
+  Digest configuration_digest = 8;
+  // Deterministic finalization time in Unix epoch milliseconds.
+  uint64 finalized_epoch_ms = 9;
+  // Compacted-version Fenwick generations (PageKind 33 leaves); empty when none.
+  repeated CompactedGeneration compacted_versions = 10;
+  // Head bitmap over checkpoint Entries in catalogue order (PageKind 34); absent when empty.
+  PageList head_bitmap_pages = 11;
+  // Retired bitmap over checkpoint Entries in catalogue order (PageKind 35); absent when empty.
+  PageList retired_bitmap_pages = 12;
+  // Released-pack bitmap over checkpoint Locators in catalogue order (PageKind 36); absent when empty.
+  PageList released_bitmap_pages = 13;
+  // Compacted dead-pack Fenwick generations (PageKind 37 leaves); empty when none.
+  repeated CompactedGeneration compacted_packs = 14;
+  // Selected reclamation plan identities and their explicit verdicts.
+  repeated AnchorPlanDecision plans = 15;
+  // Target format number >= 2 for a unanimous upgrade anchor; omitted (0) for normal anchors.
+  uint32 upgrade_to_format = 16;
+}
+
+// [closed] Independent signature by the author of the carrying segment.
+message AnchorVote {
+  // Identity of the canonical candidate.
+  Digest candidate = 1;
+  // Identity of the preceding anchor.
+  Digest previous_anchor = 2;
+  // Ed25519 signature over the registered vote domain, vault, typed anchor digests and declaration.
+  Signature signature = 3;
+  // True when the voter read and decrypted every survivor of every accepted plan in the candidate.
+  bool survivors_verified = 4;
+}
+
+// [closed] Compact vote proof retained inside AnchorArchive; candidate and previous_anchor are supplied by AnchorArchive.candidate.
+message AnchorVoteProof {
+  // Permanent 32-byte identity of the voting member.
+  bytes author_device_id = 1;
+  // Independent anchor vote signature.
+  Signature signature = 2;
+  // Whether this voter verified every survivor of every accepted plan.
+  bool survivors_verified = 3;
+}
+
+// [closed] Canonical entry of the shared anchor archive stream (PageKind = 49).
+message AnchorArchive {
+  // Exact canonical candidate.
+  AnchorCandidate candidate = 1;
+  // Complete required votes in strict author_device_id order.
+  repeated AnchorVoteProof votes = 2;
+}
+
+// [closed] Store reclamation plan; its identity is derived from its canonical ReclamationPlan bytes.
+message ReclamationPlan {
+  // Head anchor identity against which the plan was built.
+  Digest previous_anchor = 1;
+  // Exact 16-byte random store identity.
+  bytes store_id = 2;
+  // Dead packs to delete (PageKind 64); absent when empty.
+  PageList dead_packs = 3;
+  // Repacked packs with survivor proof entries (PageKind 65); absent when empty.
+  PageList repacked_packs = 4;
+  // Superseded checkpoint/page/recovery object references (PageKind 66); absent when empty.
+  PageList superseded_objects = 5;
+  // Total number of objects proposed for deletion across all three lists.
+  uint64 delete_count = 6;
+  // Total encoded bytes proposed for deletion across all three lists.
+  uint64 delete_bytes = 7;
+  // Earliest deletion time in Unix epoch milliseconds.
+  uint64 not_before_epoch_ms = 8;
+}
+
+// [closed] Published after a store listing confirms that every object named by an accepted plan is absent.
+message ReclamationCompleted {
+  // Identity of the accepted plan; store_id, count and bytes follow from the plan.
+  Digest plan = 1;
+}

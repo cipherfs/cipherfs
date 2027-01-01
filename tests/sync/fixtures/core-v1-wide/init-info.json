@@ -1,0 +1,10 @@
+{
+  "format": "cipherfs-init-info",
+  "stores": [],
+  "trust_anchor": {
+    "genesis_device": "xxvprm7syn6x9556crxrcwdr3m615hjd1rr3j2wv8vdb9chh66r0",
+    "genesis_hash": "b3-dnycmr650g7qsemmz7v9wvzvyjytgyrebnr5b1fr39527s2xzmz0",
+    "vault_id": "d7b70k5wfqc2t0p6qxbgb5at14"
+  },
+  "version": 1
+}

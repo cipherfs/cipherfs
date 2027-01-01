@@ -1,0 +1,22 @@
+[package]
+name = "cipherfs-protogen"
+version = "0.1.0"
+edition = "2024"
+authors = ["CipherFS Team"]
+license = "MIT"
+repository = "https://github.com/cipherfs"
+homepage = "https://cipherfs.com"
+readme = "README.md"
+description = "Explicit protobuf source generation for CipherFS wire types"
+publish = false
+
+[dependencies]
+agent-first-data = { version = "=1.0.0", default-features = false, features = ["cli"] }
+serde_json = "1"
+anyhow = { features = [], version = "1.0" }
+prost-build = "=0.14.6"
+protox = "=0.10.0"
+tempfile = { features = [], version = "3.27" }
+
+[workspace]
+members = []

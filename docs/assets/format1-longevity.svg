@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 430" width="1120" height="430" role="img" aria-label="CipherFS Format 1 Frozen Longevity and 4-Level Evolution Ladder">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#131a34"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="430" rx="18" fill="url(#bg3)"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="428.5" rx="17.25" fill="none" stroke="#2c3a6e" stroke-width="1.5"/>
+
+  <text x="32" y="40" class="sans" font-size="19" font-weight="700" fill="#f8fafc">Format 1 Frozen (2026-12-31) — Zero Vendor Lock-In &amp; Four-Level Evolution</text>
+  <text x="32" y="62" class="sans" font-size="13" fill="#94a3b8">Authenticated store bytes keep their meaning permanently · Built to survive decades without the original software</text>
+
+  <!-- LEFT: Self-Describing Vault Capsule -->
+  <g transform="translate(32, 86)">
+    <rect width="424" height="316" rx="14" fill="#121b38" stroke="#4f6ef7" stroke-width="1.4"/>
+    <text x="20" y="30" class="sans" font-size="15" font-weight="700" fill="#ffffff">Self-Describing Time Capsule</text>
+    <text x="20" y="48" class="sans" font-size="12" fill="#93c5fd">Shipped directly inside every vault &amp; store</text>
+
+    <g transform="translate(20, 66)">
+      <rect width="384" height="38" rx="8" fill="#18244a" stroke="#314482"/>
+      <text x="14" y="23" class="mono" font-size="12.5" font-weight="700" fill="#6ee7b7">FORMAT.md &amp; cipherfs.proto</text>
+      <text x="370" y="23" text-anchor="end" class="sans" font-size="11" fill="#94a3b8">byte-level spec</text>
+    </g>
+    <g transform="translate(20, 112)">
+      <rect width="384" height="38" rx="8" fill="#18244a" stroke="#314482"/>
+      <text x="14" y="23" class="mono" font-size="12.5" font-weight="700" fill="#93c5fd">recover.py</text>
+      <text x="370" y="23" text-anchor="end" class="sans" font-size="11" fill="#94a3b8">standalone Python decryptor</text>
+    </g>
+    <g transform="translate(20, 158)">
+      <rect width="384" height="38" rx="8" fill="#18244a" stroke="#314482"/>
+      <text x="14" y="23" class="mono" font-size="12.5" font-weight="700" fill="#c4b5fd">recover_stream.py</text>
+      <text x="370" y="23" text-anchor="end" class="sans" font-size="11" fill="#94a3b8">bounded-RAM multi-volume</text>
+    </g>
+    <g transform="translate(20, 204)">
+      <rect width="384" height="38" rx="8" fill="#18244a" stroke="#314482"/>
+      <text x="14" y="23" class="mono" font-size="12.5" font-weight="700" fill="#fcd34d">format-vectors/ (75 checks)</text>
+      <text x="370" y="23" text-anchor="end" class="sans" font-size="11" fill="#94a3b8">offline self-test</text>
+    </g>
+
+    <rect x="20" y="256" width="384" height="44" rx="8" fill="#0d2b25" stroke="#10b981"/>
+    <text x="212" y="275" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#6ee7b7">recover_stream.py export-store STORE OUT</text>
+    <text x="212" y="292" text-anchor="middle" class="sans" font-size="11" fill="#a7f3d0">Decrypts everything offline with only your recovery key</text>
+  </g>
+
+  <!-- RIGHT: 4-Level Evolution Ladder -->
+  <g transform="translate(480, 86)">
+    <rect width="608" height="316" rx="14" fill="#101831" stroke="#314378" stroke-width="1.4"/>
+    <text x="22" y="30" class="sans" font-size="15" font-weight="700" fill="#ffffff">Four-Level Evolution Ladder (FORMAT.md §10)</text>
+    <text x="22" y="48" class="sans" font-size="12" fill="#94a3b8">Smooth upgrades without rewriting old ciphertext or breaking old readers</text>
+
+    <!-- L1 -->
+    <g transform="translate(20, 64)">
+      <rect width="568" height="52" rx="9" fill="#14233b" stroke="#10b981"/>
+      <rect x="10" y="12" width="42" height="28" rx="6" fill="#0d3b2e"/>
+      <text x="31" y="31" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#6ee7b7">L1</text>
+      <text x="64" y="23" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Open Protobuf Fields (private 20,000–32,767)</text>
+      <text x="64" y="41" class="sans" font-size="11.5" fill="#94a3b8">Old Format-1 clients keep syncing &amp; preserve unknown bytes verbatim across compaction.</text>
+    </g>
+
+    <!-- L2 -->
+    <g transform="translate(20, 124)">
+      <rect width="568" height="52" rx="9" fill="#142244" stroke="#60a5fa"/>
+      <rect x="10" y="12" width="42" height="28" rx="6" fill="#173261"/>
+      <text x="31" y="31" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#93c5fd">L2</text>
+      <text x="64" y="23" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Open Registry IDs (ContentScheme &amp; RetirementReason)</text>
+      <text x="64" y="41" class="sans" font-size="11.5" fill="#94a3b8">New codecs enabled only when all active members support them; zero rewrite of old packs.</text>
+    </g>
+
+    <!-- L3 -->
+    <g transform="translate(20, 184)">
+      <rect width="568" height="52" rx="9" fill="#191f45" stroke="#818cf8"/>
+      <rect x="10" y="12" width="42" height="28" rx="6" fill="#272c6b"/>
+      <text x="31" y="31" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#c4b5fd">L3</text>
+      <text x="64" y="23" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Per-Store Local Framing Version</text>
+      <text x="64" y="41" class="sans" font-size="11.5" fill="#94a3b8">Store-local descriptor / container framing bumps report Unsupported, never Corrupted.</text>
+    </g>
+
+    <!-- L4 -->
+    <g transform="translate(20, 244)">
+      <rect width="568" height="56" rx="9" fill="#231e3d" stroke="#f59e0b"/>
+      <rect x="10" y="14" width="42" height="28" rx="6" fill="#473011"/>
+      <text x="31" y="33" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#fcd34d">L4</text>
+      <text x="64" y="23" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Unanimous Wire Format Upgrade (Format 2+)</text>
+      <text x="64" y="41" class="sans" font-size="11.5" fill="#cbd5e1">Terminal anchor A_h + M_seal + 184 B CFSSTOP guardrail · Unprefixed DeviceId enables PQ signatures.</text>
+    </g>
+  </g>
+</svg>

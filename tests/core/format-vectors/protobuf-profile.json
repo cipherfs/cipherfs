@@ -1,0 +1,260 @@
+{
+  "version_body": [
+    {
+      "name": "content_then_tombstone",
+      "wire": "820100920100",
+      "valid": false
+    },
+    {
+      "name": "tombstone_then_content",
+      "wire": "920100820100",
+      "valid": false
+    },
+    {
+      "name": "duplicate_tombstone",
+      "wire": "920100920100",
+      "valid": false
+    },
+    {
+      "name": "duplicate_content_mtime",
+      "wire": "82010408010802",
+      "valid": false
+    },
+    {
+      "name": "content_unit_uint32_overflow",
+      "wire": "8201098a0106108080808010",
+      "valid": false
+    },
+    {
+      "name": "content_unit_uint32_max",
+      "wire": "8201098a010610ffffffff0f",
+      "valid": true
+    },
+    {
+      "name": "content_two_references",
+      "wire": "8201068201008a0100",
+      "valid": false
+    },
+    {
+      "name": "duplicate_namespace",
+      "wire": "08010802",
+      "valid": false
+    },
+    {
+      "name": "namespace_uint32_overflow",
+      "wire": "088180808010",
+      "valid": false
+    },
+    {
+      "name": "namespace_uint32_max",
+      "wire": "08ffffffff0f",
+      "valid": false
+    },
+    {
+      "name": "legal_unknown_field",
+      "wire": "a00601",
+      "valid": true
+    },
+    {
+      "name": "nonminimal_in_range_namespace",
+      "wire": "088100",
+      "valid": false
+    }
+  ],
+  "signed_version_originals": [
+    {
+      "name": "signed_directory_then_tombstone",
+      "version_body_hex": "0801121044444444444444444444444444444444221966697874757265732f676f6c64656e2d6469726563746f72798a0100920100",
+      "signed_segment_hex": "4346535345474d0a000000015151515151515151515151515151515100000001af06a3e3291714e4f356c19c9b15cd1951ec6e6662aa77be07547f289383341d0000000000000001000000010000002800000001000000000000000000000000000000000000000000000000000000000000000000000001000102030405060708090a0b0c0d0e0f1011121314151617bbcb99b38060b4da30c9d8fc3a5c6b526cb8d1e134073337a935e4ce356035265eef0a3ff89a48ed3028b90ad92c02095c76848a2f5c854169e1e407175b901b58ddda2b177e6fa4abc4e0e77058f673c09d09efaee5b4eb74bba33401d3379d3e4a4e641c3e97021d7c30df03327f09fbde85df62b14947294f65e94df38f70726ed14ee5be21906b63151f5b4ef1063efa04165beb3d6bd4a0dda332d8d2e7253a711501361cb443f5911349970747e72649ad3beae913a09b949444b97a7802",
+      "expected": "reject_projection"
+    },
+    {
+      "name": "signed_namespace_uint32_overflow",
+      "version_body_hex": "088180808010121044444444444444444444444444444444221966697874757265732f676f6c64656e2d6469726563746f72798a0100",
+      "signed_segment_hex": "4346535345474d0a000000015151515151515151515151515151515100000001af06a3e3291714e4f356c19c9b15cd1951ec6e6662aa77be07547f289383341d0000000000000001000000010000002800000001000000000000000000000000000000000000000000000000000000000000000000000001000102030405060708090a0b0c0d0e0f1011121314151617bbcb99b38060b4da30c9d8fc3a5c6b526cb8d1e134073337a935e4ce356035265eef0a3ff89a48ed3028b90ad92c02095d768b8a2c5c05d3f925b051435b901b58ddda2b177e6fa4aba2bdc55d029b60db800eb5bbefaba076bae2340dcf7f9a2357597ee250e5e9967d204f5377154a76bcea12f2e872eb42190e747e1c6d181d9b4ba16ed53d1cf65676e9d8e195b4eefbf1b1aeddd73801bc384e7888a3cdb9d24e6709c3ea052985b6706216aedd2e5c3a2ad77584c9a55e23b2117ec4dad407",
+      "expected": "reject_projection"
+    }
+  ],
+  "typed_messages": [
+    {
+      "message": "Digest",
+      "name": "duplicate_algorithm",
+      "wire": "08010802",
+      "valid": false
+    },
+    {
+      "message": "Digest",
+      "name": "algorithm_uint32_overflow",
+      "wire": "088180808010",
+      "valid": false
+    },
+    {
+      "message": "Digest",
+      "name": "closed_unknown_field",
+      "wire": "980601",
+      "valid": false
+    },
+    {
+      "message": "SignedBytes",
+      "name": "nested_duplicate_signature_algorithm",
+      "wire": "120408010802",
+      "valid": false
+    },
+    {
+      "message": "MemberUpdate",
+      "name": "format_uint32_overflow",
+      "wire": "188180808010",
+      "valid": false
+    },
+    {
+      "message": "MemberUpdate",
+      "name": "format_uint32_max",
+      "wire": "18ffffffff0f",
+      "valid": true
+    },
+    {
+      "message": "RecoveryEnrollmentBody",
+      "name": "duplicate_max_format",
+      "wire": "30013002",
+      "valid": false
+    },
+    {
+      "message": "RecoveryPayload",
+      "name": "duplicate_vault_id",
+      "wire": "0a000a00",
+      "valid": false
+    },
+    {
+      "message": "LocalUnlockSecrets",
+      "name": "duplicate_secret",
+      "wire": "0a000a00",
+      "valid": false
+    },
+    {
+      "message": "LocalDeviceIdentity",
+      "name": "duplicate_vault_id",
+      "wire": "0a000a00",
+      "valid": false
+    },
+    {
+      "message": "LocalVersionScan",
+      "name": "local_phase_invalid_zero",
+      "wire": "1000",
+      "valid": false
+    },
+    {
+      "message": "LocalVersionScan",
+      "name": "local_phase_unknown_enum",
+      "wire": "1063",
+      "valid": false
+    },
+    {
+      "message": "LocalVolumeConfig",
+      "name": "local_boolean_two",
+      "wire": "1002",
+      "valid": false
+    },
+    {
+      "message": "LocalVolumeStore",
+      "name": "local_uint32_max",
+      "wire": "18ffffffff0f",
+      "valid": true
+    },
+    {
+      "message": "LocalVolumeStore",
+      "name": "local_uint32_overflow",
+      "wire": "188080808010",
+      "valid": false
+    },
+    {
+      "message": "LocalVolumeForgetIntent",
+      "name": "local_enum_overflow",
+      "wire": "488180808010",
+      "valid": false
+    },
+    {
+      "message": "MemberRecord",
+      "name": "role_enum_overflow",
+      "wire": "208180808010",
+      "valid": false
+    },
+    {
+      "message": "MemberRecord",
+      "name": "legal_unknown_field",
+      "wire": "a00601",
+      "valid": true
+    },
+    {
+      "message": "IndexRecordBody",
+      "name": "conflicting_record_variants",
+      "wire": "8201008a0100",
+      "valid": false
+    },
+    {
+      "message": "IndexRecordBody",
+      "name": "duplicate_record_variant",
+      "wire": "820100820100",
+      "valid": false
+    },
+    {
+      "message": "IndexRecordBody",
+      "name": "closed_unknown_record_field",
+      "wire": "f87f01",
+      "valid": false
+    },
+    {
+      "message": "VersionBody",
+      "name": "parent_duplicate_digest_algorithm",
+      "wire": "1a0408010801",
+      "valid": false
+    },
+    {
+      "message": "VersionBody",
+      "name": "parent_digest_algorithm_overflow",
+      "wire": "1a06088180808010",
+      "valid": false
+    },
+    {
+      "message": "VersionBody",
+      "name": "parent_digest_unknown_field",
+      "wire": "1a059806010801",
+      "valid": false
+    },
+    {
+      "message": "ContentBody",
+      "name": "direct_content_duplicate_mtime",
+      "wire": "08010802",
+      "valid": false
+    },
+    {
+      "message": "ContentBody",
+      "name": "direct_content_unit_length_overflow",
+      "wire": "8a0106108080808010",
+      "valid": false
+    },
+    {
+      "message": "SegmentPayload",
+      "name": "payload_unknown_field",
+      "wire": "1a00",
+      "valid": false
+    },
+    {
+      "message": "SegmentPayload",
+      "name": "payload_duplicate_context",
+      "wire": "0a000a00",
+      "valid": false
+    },
+    {
+      "message": "OriginalSegmentPayload",
+      "name": "original_payload_duplicate_vault_id",
+      "wire": "0a000a00",
+      "valid": false
+    },
+    {
+      "message": "IndexRecordBody",
+      "name": "assigned_vote_wrong_wire_type",
+      "wire": "900601",
+      "valid": false
+    }
+  ]
+}

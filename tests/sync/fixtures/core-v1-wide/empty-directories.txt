@@ -1,0 +1,2 @@
+empty-dir
+objects-1

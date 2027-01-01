@@ -1,0 +1,14 @@
+{
+  "baseline": "x_wing_revision_11.json[0]",
+  "offsets": "zero-based bytes in the decoded hex field",
+  "cases": [
+    {"field": "pk", "operation": "truncate", "length": 1215, "reject_at": "recipient admission"},
+    {"field": "pk", "operation": "replace", "offset": 0, "hex": "01", "reject_at": "recipient admission", "also": {"operation": "mask_or", "offset": 1, "and": 240, "or": 13}},
+    {"field": "pk", "operation": "or", "offset": 1215, "value": 128, "reject_at": "recipient admission"},
+    {"field": "pk", "operation": "fill", "offset": 1184, "length": 32, "value": 0, "reject_at": "recipient admission"},
+    {"field": "ct", "operation": "truncate", "length": 1119, "reject_at": "ciphertext framing"},
+    {"field": "ct", "operation": "or", "offset": 1119, "value": 128, "reject_at": "ciphertext framing"},
+    {"field": "ct", "operation": "fill", "offset": 1088, "length": 32, "value": 0, "reject_at": "decapsulation"},
+    {"field": "ct", "operation": "xor", "offset": 0, "value": 1, "reject_at": "outer envelope authentication", "decapsulation": "returns a substitute secret different from ss"}
+  ]
+}

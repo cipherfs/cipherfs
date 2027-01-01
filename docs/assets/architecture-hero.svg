@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-label="CipherFS Format 1 End-to-End Encrypted Architecture">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="55%" stop-color="#111833"/>
+      <stop offset="100%" stop-color="#0d1328"/>
+    </linearGradient>
+    <radialGradient id="glowCenter" cx="50%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#4f6ef7" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#4f6ef7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="engineGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22306b"/>
+      <stop offset="100%" stop-color="#161f47"/>
+    </linearGradient>
+    <linearGradient id="flowLineLeft" gradientUnits="userSpaceOnUse" x1="324" y1="252" x2="372" y2="252">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="flowLineRight" gradientUnits="userSpaceOnUse" x1="700" y1="252" x2="748" y2="252">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; fill: #93a3d8; }
+      .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+      .sub { font-size: 12.5px; fill: #94a3b8; }
+      .card-text { font-size: 13px; fill: #e2e8f0; font-weight: 500; }
+      .pill-text { font-size: 11.5px; fill: #dbeafe; font-weight: 600; }
+      .tree { font-size: 11.8px; fill: #c7d2fe; }
+      .tree-dim { font-size: 11.8px; fill: #7c8bc0; }
+      .tree-hi { font-size: 11.8px; fill: #6ee7b7; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="500" rx="18" fill="url(#bg)"/>
+  <rect width="1120" height="500" rx="18" fill="url(#glowCenter)"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="498.5" rx="17.25" fill="none" stroke="#2c3a6e" stroke-width="1.5"/>
+
+  <!-- Subtle background grid -->
+  <g stroke="#24315e" stroke-opacity="0.28" stroke-width="1">
+    <line x1="0" y1="68" x2="1120" y2="68"/>
+    <line x1="348" y1="68" x2="348" y2="442"/>
+    <line x1="726" y1="68" x2="726" y2="442"/>
+    <line x1="0" y1="442" x2="1120" y2="442"/>
+  </g>
+
+  <!-- Top header bar -->
+  <circle cx="28" cy="34" r="5" fill="#34d399"/>
+  <text x="44" y="39" class="sans title">CipherFS — End-to-End Encrypted Multi-Device Storage</text>
+  <rect x="782" y="19" width="314" height="30" rx="15" fill="#18274d" stroke="#3b539e" stroke-width="1"/>
+  <text x="939" y="38" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#93c5fd">FORMAT 1 FROZEN · X-WING · BLAKE3 · MIT</text>
+
+  <!-- LEFT PANEL: Plaintext & Interfaces -->
+  <text x="28" y="96" class="sans label">1 · Your Devices (Plaintext)</text>
+
+  <g transform="translate(28, 112)">
+    <rect width="292" height="178" rx="12" fill="#121a34" stroke="#2b3a6d" stroke-width="1.2"/>
+    <text x="16" y="25" class="sans" font-size="12" font-weight="700" fill="#93c5fd">My Files &amp; History</text>
+    <!-- File rows -->
+    <g transform="translate(14, 38)">
+      <rect width="264" height="28" rx="6" fill="#182346"/>
+      <text x="12" y="18" class="mono" font-size="12" fill="#f1f5f9">docs/contract-2026.pdf</text>
+      <text x="252" y="18" text-anchor="end" class="sans" font-size="10.5" fill="#60a5fa">2 versions</text>
+    </g>
+    <g transform="translate(14, 72)">
+      <rect width="264" height="28" rx="6" fill="#182346"/>
+      <text x="12" y="18" class="mono" font-size="12" fill="#f1f5f9">media/video.mov</text>
+      <text x="252" y="18" text-anchor="end" class="sans" font-size="10.5" fill="#a5b4fc">40 GB · CDC</text>
+    </g>
+    <g transform="translate(14, 106)">
+      <rect width="264" height="28" rx="6" fill="#182346"/>
+      <text x="12" y="18" class="mono" font-size="12" fill="#f1f5f9">backup/prod.sql</text>
+      <text x="252" y="18" text-anchor="end" class="sans" font-size="10.5" fill="#34d399">zstd -86%</text>
+    </g>
+    <g transform="translate(14, 140)">
+      <rect width="264" height="26" rx="6" fill="#141e3b" stroke="#253463" stroke-dasharray="3 3"/>
+      <text x="12" y="17" class="sans" font-size="11.5" fill="#94a3b8">Trash: old-drafts/ (14 files · restorable)</text>
+    </g>
+  </g>
+
+  <!-- Interfaces -->
+  <g transform="translate(28, 306)">
+    <text x="0" y="12" class="sans label">Access Interfaces</text>
+    <g transform="translate(0, 22)">
+      <rect x="0" y="0" width="88" height="30" rx="7" fill="#1a264c" stroke="#364a8c"/>
+      <text x="44" y="19" text-anchor="middle" class="sans pill-text">CLI</text>
+      <rect x="98" y="0" width="94" height="30" rx="7" fill="#1a264c" stroke="#364a8c"/>
+      <text x="145" y="19" text-anchor="middle" class="sans pill-text">FUSE Mount</text>
+      <rect x="202" y="0" width="90" height="30" rx="7" fill="#1a264c" stroke="#364a8c"/>
+      <text x="247" y="19" text-anchor="middle" class="sans pill-text">S3 Front</text>
+
+      <rect x="0" y="38" width="94" height="30" rx="7" fill="#1a264c" stroke="#364a8c"/>
+      <text x="47" y="57" text-anchor="middle" class="sans pill-text">HTTP API</text>
+      <rect x="104" y="38" width="188" height="30" rx="7" fill="#1a264c" stroke="#364a8c"/>
+      <text x="198" y="57" text-anchor="middle" class="sans pill-text">Rust · C · Python · Go</text>
+
+      <rect x="0" y="76" width="292" height="24" rx="6" fill="#131c36" stroke="#2c3a6e" stroke-dasharray="4 3"/>
+      <text x="146" y="92" text-anchor="middle" class="sans" font-size="11" fill="#a5b4fc">Planned: Native Desktop &amp; Mobile Apps on Rune</text>
+    </g>
+  </g>
+
+  <!-- Connecting arrow Left -> Center -->
+  <g stroke="url(#flowLineLeft)" stroke-width="2.5" fill="none">
+    <line x1="324" y1="252" x2="366" y2="252"/>
+    <polygon points="375,252 364,246 364,258" fill="#818cf8" stroke="none"/>
+  </g>
+
+  <!-- CENTER PANEL: CipherFS Core Engine -->
+  <text x="378" y="96" class="sans label">2 · Zero-Trust Crypto Engine</text>
+
+  <g transform="translate(378, 112)">
+    <rect width="318" height="314" rx="14" fill="url(#engineGrad)" stroke="#5b76e8" stroke-width="1.6" filter="url(#softGlow)"/>
+    <text x="20" y="30" class="sans" font-size="15" font-weight="700" fill="#ffffff">CipherFS Core · Format 1</text>
+    <text x="20" y="48" class="sans" font-size="12" fill="#a5b4fc">Encrypts names, metadata &amp; blocks before I/O</text>
+
+    <!-- Pipeline steps -->
+    <g transform="translate(18, 64)">
+      <rect width="282" height="42" rx="8" fill="#111938" stroke="#374d96"/>
+      <text x="14" y="18" class="sans" font-size="12.5" font-weight="700" fill="#6ee7b7">Auto Compression (zstd · Scheme 2)</text>
+      <text x="14" y="34" class="sans" font-size="10.5" fill="#cbd5e1">Auto-compresses when ≥10% saved; media untouched</text>
+    </g>
+    <g transform="translate(18, 114)">
+      <rect width="282" height="42" rx="8" fill="#111938" stroke="#374d96"/>
+      <text x="14" y="18" class="sans" font-size="12.5" font-weight="700" fill="#93c5fd">FastCDC Chunking &amp; 6 MiB Packs</text>
+      <text x="14" y="34" class="sans" font-size="10.5" fill="#cbd5e1">Delta uploads for big files; packs bundle small files</text>
+    </g>
+    <g transform="translate(18, 164)">
+      <rect width="282" height="42" rx="8" fill="#111938" stroke="#374d96"/>
+      <text x="14" y="18" class="sans" font-size="12.5" font-weight="700" fill="#c4b5fd">AEAD + Post-Quantum Hybrid KEM</text>
+      <text x="14" y="34" class="sans" font-size="11" fill="#cbd5e1">XChaCha20-Poly1305 · X-Wing · Ed25519 · BLAKE3</text>
+    </g>
+    <g transform="translate(18, 214)">
+      <rect width="282" height="42" rx="8" fill="#111938" stroke="#374d96"/>
+      <text x="14" y="18" class="sans" font-size="12.5" font-weight="700" fill="#fcd34d">Causal DAG, Anchors &amp; Audit Log</text>
+      <text x="14" y="34" class="sans" font-size="11" fill="#cbd5e1">Lock-free sync · Zero-delete writers · Verified GC</text>
+    </g>
+
+    <!-- Key boundary callout -->
+    <g transform="translate(18, 268)">
+      <rect width="282" height="32" rx="8" fill="#0d2b25" stroke="#10b981" stroke-width="1.2"/>
+      <text x="141" y="20" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#6ee7b7">KEYS NEVER LEAVE YOUR DEVICE</text>
+    </g>
+  </g>
+
+  <!-- Connecting arrow Center -> Right -->
+  <g stroke="url(#flowLineRight)" stroke-width="2.5" fill="none">
+    <line x1="700" y1="252" x2="742" y2="252"/>
+    <polygon points="751,252 740,246 740,258" fill="#34d399" stroke="none"/>
+  </g>
+
+  <!-- RIGHT PANEL: Format 1 Ciphertext Store -->
+  <text x="756" y="96" class="sans label">3 · Immutable Format 1 Store (Ciphertext)</text>
+
+  <g transform="translate(756, 112)">
+    <rect width="336" height="224" rx="12" fill="#0c1226" stroke="#2c3d75" stroke-width="1.2"/>
+    <rect width="336" height="28" rx="12" fill="#141e3d"/>
+    <rect y="16" width="336" height="12" fill="#141e3d"/>
+    <circle cx="16" cy="14" r="4" fill="#ef4444" fill-opacity="0.7"/>
+    <circle cx="30" cy="14" r="4" fill="#f59e0b" fill-opacity="0.7"/>
+    <circle cx="44" cy="14" r="4" fill="#10b981" fill-opacity="0.7"/>
+    <text x="60" y="18" class="mono" font-size="11" fill="#94a3b8">store/ · opaque ciphertext only</text>
+
+    <g transform="translate(14, 48)">
+      <text y="0" class="mono tree-hi">cipherfs-store.json</text>
+      <text x="194" y="0" class="sans" font-size="10.5" fill="#64748b">descriptor</text>
+
+      <text y="21" class="mono tree-dim">s/<tspan class="tree">fzcs4dbxv2be5peq…</tspan></text>
+      <text x="194" y="21" class="sans" font-size="10.5" fill="#64748b">store marker</text>
+
+      <text y="42" class="mono tree-dim">i/<tspan class="tree">q859wvdk…/000…/.open-0001</tspan></text>
+      <text x="234" y="42" class="sans" font-size="10.5" fill="#64748b">signed log</text>
+
+      <text y="63" class="mono tree-dim">p/<tspan class="tree">q859…/000…1-b3-3xxt…-005e2a00</tspan></text>
+
+      <text y="84" class="mono tree-dim">c/<tspan class="tree">nmsq…/000…1-b3-27j5…-0000033b</tspan></text>
+
+      <text y="105" class="mono tree-dim">k/<tspan class="tree">6/b3-698p6hdp…-0000037b</tspan></text>
+      <text x="220" y="105" class="sans" font-size="10.5" fill="#64748b">index pages</text>
+
+      <text y="126" class="mono tree-dim">r/<tspan class="tree">6/b3-6xa43jaf…-00000b0b</tspan></text>
+      <text x="220" y="126" class="sans" font-size="10.5" fill="#64748b">X-Wing box</text>
+
+      <text y="147" class="mono tree-dim">u/<tspan class="tree">0000000000000001-b3-…</tspan></text>
+      <text x="220" y="147" class="sans" font-size="10.5" fill="#64748b">stop notice</text>
+
+      <text y="168" class="mono" font-size="11.5" fill="#fcd34d">FORMAT.md · recover.py · recover_stream.py</text>
+    </g>
+  </g>
+
+  <!-- Backends -->
+  <g transform="translate(756, 350)">
+    <text x="0" y="12" class="sans label">Works On Any Storage Backend</text>
+    <g transform="translate(0, 22)">
+      <rect x="0" y="0" width="106" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="53" y="18" text-anchor="middle" class="sans pill-text">64-Disk Pool</text>
+      <rect x="114" y="0" width="54" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="141" y="18" text-anchor="middle" class="sans pill-text">S3</text>
+      <rect x="176" y="0" width="80" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="216" y="18" text-anchor="middle" class="sans pill-text">WebDAV</text>
+      <rect x="264" y="0" width="72" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="300" y="18" text-anchor="middle" class="sans pill-text">NAS</text>
+
+      <rect x="0" y="34" width="194" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="97" y="52" text-anchor="middle" class="sans pill-text">Google Drive / OneDrive</text>
+      <rect x="202" y="34" width="134" height="28" rx="6" fill="#172447" stroke="#2f4584"/>
+      <text x="269" y="52" text-anchor="middle" class="sans pill-text">Direct P2P (QUIC)</text>
+    </g>
+  </g>
+
+  <!-- Bottom footer strip -->
+  <text x="28" y="476" class="sans" font-size="12.5" fill="#94a3b8">Every read verifies BLAKE3 + AEAD · No global lock or trusted server · Self-describing recovery offline</text>
+  <text x="1092" y="476" text-anchor="end" class="mono" font-size="12" fill="#60a5fa">cipherfs.com</text>
+</svg>

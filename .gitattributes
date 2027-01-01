@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Serialized protobuf fixtures retain their exact authenticated bytes.
+*.pb binary
+
+# Frozen staged packs contain ciphertext.
+tests/core/vector-vault*/staging/*.pack binary
+tests/core/vector-vault*/*/staging/*.pack binary

@@ -1,0 +1,1045 @@
+[package]
+name = "cipherfs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+authors = ["CipherFS Team"]
+license = "MIT"
+repository = "https://github.com/cipherfs/cipherfs"
+homepage = "https://cipherfs.com"
+readme = "README.md"
+description = "Client-side encrypted vault with multi-device interconnected sync, local serving and filesystem mounting"
+autotests = false
+autoexamples = false
+autobenches = false
+
+[package.metadata."docs.rs"]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[workspace]
+members = ["."]
+exclude = ["tests", "tools/protogen"]
+resolver = "2"
+
+[lints]
+workspace = true
+
+[dependencies]
+agent-first-data = { version = "=1.0.0", default-features = false }
+"redb" = { "version" = "5.0", "features" = [], "optional" = true }
+"fjall" = { "version" = "3.1", "optional" = true }
+"heed" = { "version" = "0.23", "default-features" = false, "optional" = true }
+"chacha20poly1305" = { "version" = "0.11", "features" = [], "optional" = true }
+"argon2" = { "version" = "0.6", "features" = [], "optional" = true }
+"blake3" = { "version" = "1.8", "features" = [], "optional" = true }
+"zeroize" = { "version" = "1.9", "features" = [], "optional" = true }
+"rand" = { "version" = "0.10", "optional" = true }
+"sha2" = { "version" = "0.11", "features" = [], "optional" = true }
+"hex" = { "version" = "0.4", "optional" = true }
+"jiff" = { "version" = "1", "default-features" = false, "features" = ["std"], "optional" = true }
+"uuid" = { "version" = "1.30", "features" = ["v4", "serde"], "optional" = true }
+"base64" = { "version" = "0.23", "optional" = true }
+"serde" = { "version" = "1.0", "features" = ["derive"] }
+"serde_json" = { "version" = "1.0", "features" = [], "optional" = true }
+"url" = { "version" = "=2.5.9", "features" = ["serde"], "optional" = true }
+"thiserror" = { "version" = "2.0", "features" = [], "optional" = true }
+"anyhow" = { "version" = "1.0", "features" = [], "optional" = true }
+"ed25519-dalek" = { "version" = "3.0", "features" = [], "optional" = true }
+"curve25519-dalek" = { "version" = "5.1", "features" = [], "optional" = true }
+"x-wing" = { "version" = "=0.1.1", "default-features" = false, "features" = ["zeroize"], "optional" = true }
+"tracing" = { "version" = "0.1", "features" = [], "optional" = true }
+"fastcdc" = { "version" = "5.0", "features" = [], "optional" = true }
+"zstd" = { "version" = "=0.14.6", "default-features" = false, "optional" = true }
+"libc" = { "version" = "0.2", "optional" = true }
+"prost" = { "version" = "=0.14.6", "features" = [], "optional" = true }
+"tempfile" = { "version" = "3.27", "features" = [], "optional" = true }
+"region" = { "version" = "=4.1.2", "optional" = true }
+"unicode-normalization" = { "version" = "=0.1.26", "optional" = true }
+"ignore" = { "version" = "=0.4.35", "optional" = true }
+"infer" = { "version" = "=0.22.0", "default-features" = false, "features" = ["alloc"], "optional" = true }
+"tokio" = { "version" = "1.55", "features" = ["full", "rt-multi-thread"], "optional" = true }
+"reqwest" = { "version" = "0.13", "features" = ["json", "rustls-no-provider", "blocking"], "default-features" = false, "optional" = true }
+"rustls" = { "version" = "0.23", "default-features" = false, "features" = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"], "optional" = true }
+"webpki-roots" = { "version" = "1.0", "optional" = true }
+"rust-s3" = { "version" = "0.39", "default-features" = false, "features" = ["sync-rustls-tls"], "optional" = true }
+"quick-xml" = { "features" = ["serialize"], "version" = "=0.43.0", "optional" = true }
+"iroh" = { "default-features" = false, "features" = ["metrics", "portmapper", "tls-aws-lc-rs"], "version" = "=1.7.0", "optional" = true }
+"axum" = { "version" = "0.8", "default-features" = false, "features" = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "multipart", "ws"], "optional" = true }
+"tower" = { "version" = "0.5", "features" = ["full"], "optional" = true }
+"tower-http" = { "version" = "0.7", "features" = ["cors", "fs", "trace", "limit", "compression-gzip"], "optional" = true }
+"hyper" = { "version" = "1.13", "features" = ["client", "http1"], "optional" = true }
+"hyper-util" = { "version" = "=0.1.23", "features" = ["tokio"], "optional" = true }
+"http-body" = { "version" = "1", "optional" = true }
+"http-body-util" = { "version" = "0.1", "optional" = true }
+"tokio-rustls" = { "version" = "0.26", "default-features" = false, "features" = ["aws_lc_rs", "tls12"], "optional" = true }
+"futures-core" = { "version" = "0.3", "optional" = true }
+"multer" = { "version" = "3", "optional" = true }
+"tracing-subscriber" = { "version" = "0.3", "features" = ["env-filter"], "optional" = true }
+"jsonwebtoken" = { "version" = "12.0", "features" = ["aws_lc_rs"], "optional" = true }
+"http" = { "version" = "1.6", "optional" = true }
+"mime" = { "version" = "0.3", "optional" = true }
+"mime_guess" = { "version" = "2.0", "optional" = true }
+"s3s" = { "version" = "=0.17.0", "optional" = true }
+"async-trait" = { "version" = "0.1", "optional" = true }
+"md-5" = { "version" = "0.11", "optional" = true }
+"sha1" = { "version" = "0.11", "optional" = true }
+"crc" = { "version" = "3.4", "optional" = true }
+"futures-util" = { "version" = "0.3", "optional" = true }
+"percent-encoding" = { "version" = "2.3", "optional" = true }
+"nix" = { "version" = "0.32", "optional" = true }
+"clap" = { "version" = "4.6", "features" = ["derive", "env"], "optional" = true }
+"clap_complete" = { "version" = "4.6", "optional" = true }
+"rpassword" = { "version" = "8.0", "optional" = true }
+"regex" = { "version" = "1.13", "optional" = true }
+"bytes" = { "version" = "1", "optional" = true }
+axum-core = { default-features = false, optional = true, version = "0.5" }
+
+[dev-dependencies]
+"tracing-subscriber" = { "version" = "0.3", "features" = ["env-filter"] }
+"proptest" = { "version" = "1.12", "features" = [] }
+"base64" = { "version" = "0.23" }
+"reqwest" = { "version" = "0.13", "default-features" = false, "features" = ["http2", "blocking", "rustls"] }
+"iroh-relay" = { "version" = "=1.7.0", "default-features" = false, "features" = ["server"] }
+"chacha20poly1305" = { "version" = "0.11", "features" = [] }
+"tracking-allocator" = { "version" = "0.4" }
+"tempfile" = { "version" = "3.27", "features" = [] }
+"rust-s3" = { "version" = "0.39", "default-features" = false, "features" = ["sync-rustls-tls"] }
+"blake3" = { "version" = "1.8", "features" = [] }
+"serde_json" = { "version" = "1.0", "features" = [] }
+"axum" = { "version" = "0.8", "default-features" = false, "features" = ["http1", "tokio"] }
+"tower" = { "version" = "0.5", "features" = ["util"] }
+
+[build-dependencies]
+"cc" = { "version" = "1.16", "optional" = true }
+
+[features]
+"default" = ["full"]
+"core" = ["dep:argon2", "dep:base64", "dep:blake3", "dep:chacha20poly1305", "dep:curve25519-dalek", "dep:ed25519-dalek", "dep:fastcdc", "fjall-backend", "dep:hex", "dep:ignore", "dep:infer", "dep:libc", "dep:prost", "dep:rand", "dep:redb", "dep:region", "dep:rustix", "dep:serde_json", "dep:sha2", "dep:sysinfo", "dep:tempfile", "dep:thiserror", "dep:tracing", "dep:unicode-normalization", "dep:url", "dep:uuid", "dep:winapi-util", "dep:windows-permissions", "dep:windows-sys", "dep:x-wing", "dep:zeroize", "dep:zstd"]
+"fjall-backend" = ["dep:fjall"]
+"lmdb-backend" = ["dep:heed"]
+"sync" = ["core", "dep:blake3", "dep:block2", "dep:hex", "dep:apple-native-keyring-store", "dep:keyring-core", "dep:windows-native-keyring-store", "dep:objc2", "dep:objc2-foundation", "dep:prost", "dep:rand", "dep:reqwest", "dep:rustix", "dep:rustls", "dep:secret-service", "dep:security-framework", "dep:serde_json", "dep:tempfile", "dep:thiserror", "dep:tokio", "dep:tracing", "dep:url", "dep:uuid", "dep:webpki-roots", "dep:zeroize"]
+"iroh-p2p" = ["sync", "dep:iroh"]
+"s3" = ["sync", "dep:rust-s3", "dep:quick-xml"]
+"webdav" = ["sync", "dep:quick-xml"]
+"api" = ["agent-first-data/tracing", "dep:tracing-subscriber", "iroh-p2p", "dep:base64", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:tracing", "dep:zeroize"]
+"client" = ["core", "dep:anyhow", "dep:bytes", "dep:futures-core", "dep:http-body", "dep:http-body-util", "dep:hyper", "dep:hyper-util", "dep:interprocess", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zeroize", "dep:axum-core"]
+"serve" = ["agent-first-data/yaml", "agent-first-data/toml", "client", "work-metrics", "dep:anyhow", "dep:axum", "dep:base64", "timestamp", "dep:core-foundation-sys", "dep:futures-core", "dep:http", "dep:http-body", "dep:http-body-util", "dep:hyper", "dep:hyper-util", "dep:interprocess", "dep:jsonwebtoken", "dep:libc", "dep:mime", "dep:mime_guess", "dep:multer", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:tokio-rustls", "dep:tower", "dep:tower-http", "dep:tracing", "dep:unicode-normalization", "dep:uuid", "dep:widestring", "dep:zeroize", "hyper/server", "hyper/http2"]
+"s3-gateway" = ["serve", "s3", "dep:async-trait", "dep:chacha20poly1305", "dep:crc", "dep:futures-util", "dep:md-5", "dep:percent-encoding", "dep:rand", "dep:s3s", "dep:sha1", "dep:sha2", "dep:tempfile"]
+"fuse" = ["core", "dep:fuser", "dep:libc", "dep:nix", "dep:thiserror", "dep:tokio", "dep:tracing"]
+"fuse-t" = ["fuse", "dep:cc"]
+"cli" = ["agent-first-data/cli", "agent-first-data/tracing", "agent-first-data/yaml", "agent-first-data/toml", "client", "dep:base64", "dep:blake3", "timestamp", "dep:clap", "dep:clap_complete", "dep:futures-core", "dep:http-body-util", "dep:libc", "dep:regex", "dep:rpassword", "dep:serde_json", "dep:tempfile", "dep:thiserror", "dep:tokio", "dep:tracing", "dep:tracing-subscriber", "dep:zeroize"]
+"timestamp" = ["dep:jiff"]
+"work-metrics" = ["core"]
+"abi-compat" = ["fuse"]
+"full" = ["cli", "serve", "api", "s3-gateway", "webdav", "fuse-t"]
+
+[target."cfg(windows)".dependencies]
+"windows-native-keyring-store" = { "version" = "=1.1.0", "optional" = true }
+"windows-sys" = { "version" = "0.101", "features" = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Threading"], "optional" = true }
+"windows-permissions" = { "version" = "=0.2.4", "optional" = true }
+"winapi-util" = { "version" = "=0.1.11", "optional" = true }
+"interprocess" = { "version" = "=2.4.11", "features" = ["tokio"], "optional" = true }
+"widestring" = { "version" = "1", "optional" = true }
+
+[target."cfg(unix)".dependencies]
+"rustix" = { "version" = "1.1", "features" = ["fs", "param", "process"], "optional" = true }
+"libc" = { "version" = "0.2", "optional" = true }
+
+[target."cfg(target_os = \"linux\")".dependencies]
+"secret-service" = { "version" = "=6.0.0", "default-features" = false, "features" = ["rt-default", "crypto-rust"], "optional" = true }
+
+[target."cfg(any(target_os = \"macos\", target_os = \"windows\"))".dependencies]
+"keyring-core" = { "version" = "=1.1.1", "optional" = true }
+
+[target."cfg(target_os = \"macos\")".dependencies]
+"apple-native-keyring-store" = { "version" = "=1.0.3", "default-features" = false, "features" = ["keychain"], "optional" = true }
+"security-framework" = { "version" = "=3.7.0", "optional" = true }
+"objc2" = { "version" = "=0.6.5", "optional" = true }
+"block2" = { "version" = "=0.6.2", "optional" = true }
+"objc2-foundation" = { "version" = "=0.3.2", "default-features" = false, "features" = ["std", "NSURL", "NSString", "NSArray", "NSDictionary", "NSError", "NSValue", "NSFileCoordinator", "NSFileManager", "block2"], "optional" = true }
+"core-foundation-sys" = { "version" = "=0.8.7", "optional" = true }
+"libc" = { "version" = "0.2", "optional" = true }
+
+[target."cfg(not(target_os = \"macos\"))".dependencies]
+"fuser" = { "default-features" = false, "version" = "0.23", "features" = [], "optional" = true }
+
+[target."cfg(not(target_os = \"linux\"))".dependencies]
+"sysinfo" = { "version" = "=0.40.5", "default-features" = false, "features" = ["system"], "optional" = true }
+
+[[bin]]
+name = "cipherfs"
+path = "src/cli/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "core_adaptive_chunking"
+path = "tests/core/adaptive_chunking.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_adaptive_content"
+path = "tests/core/adaptive_content.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_content_manifest"
+path = "tests/core/content_manifest.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_advanced_scenarios_test"
+path = "tests/core/advanced_scenarios_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_algorithm_values"
+path = "tests/core/algorithm_values.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_atomic_overwrite"
+path = "tests/core/atomic_overwrite.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_attributes"
+path = "tests/core/attributes.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_causal_work"
+path = "tests/core/causal_work.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_checkpoint_approval"
+path = "tests/core/checkpoint_approval.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_checkpoint_catalogue"
+path = "tests/core/checkpoint_catalogue.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_checkpoint_main_path"
+path = "tests/core/checkpoint_main_path.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_checkpoint_manifest"
+path = "tests/core/checkpoint_manifest.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_checkpoint_shards"
+path = "tests/core/checkpoint_shards.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_close_order"
+path = "tests/core/close_order.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_confirmation_frontier"
+path = "tests/core/confirmation_frontier.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_conflicts"
+path = "tests/core/conflicts.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_directories"
+path = "tests/core/directories.rs"
+required-features = ["core"]
+
+[[test]]
+name = "move_content"
+path = "tests/core/move_content.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "core_e2e_test"
+path = "tests/core/e2e_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_entry_schema"
+path = "tests/core/entry_schema.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_export"
+path = "tests/core/export.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_filesystem_test"
+path = "tests/core/filesystem_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_frontend_write_work"
+path = "tests/core/frontend_write_work.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_golden_vectors"
+path = "tests/core/golden_vectors.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_handle_buffering"
+path = "tests/core/handle_buffering.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_handle_write_layout"
+path = "tests/core/handle_write_layout.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_identity"
+path = "tests/core/identity.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_local_only"
+path = "tests/core/local_only.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_local_schema"
+path = "tests/core/local_schema.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_member_roles"
+path = "tests/core/member_roles.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_object_api"
+path = "tests/core/object_api.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_object_identity"
+path = "tests/core/object_identity.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_owner_pages_test"
+path = "tests/core/owner_pages_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_pages"
+path = "tests/core/pages.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_path_versions_test"
+path = "tests/core/path_versions_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_performance"
+path = "tests/core/performance.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_performance_metadata"
+path = "tests/core/performance_metadata.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_plaintext_unit_cache"
+path = "tests/core/plaintext_unit_cache.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_prop_tests"
+path = "tests/core/prop_tests.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_publication_quiet"
+path = "tests/core/publication_quiet.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_publication_size"
+path = "tests/core/publication_size.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_removed_snapshot"
+path = "tests/core/removed_snapshot.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_removed_upload_inventory"
+path = "tests/core/removed_upload_inventory.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_retirement"
+path = "tests/core/retirement.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_scenario_test"
+path = "tests/core/scenario_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_server_features"
+path = "tests/core/server_features.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_vector_vault"
+path = "tests/core/vector_vault.rs"
+required-features = ["core"]
+
+# Preserve the stage-gate name while keeping the existing target available.
+[[test]]
+name = "vector_vault"
+path = "tests/reclamation_vector_vault.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_version_source_order"
+path = "tests/core/version_source_order.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_version_streaming"
+path = "tests/core/version_streaming.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_webdav_location_test"
+path = "tests/core/webdav_location_test.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_work_metrics"
+path = "tests/core/work_metrics.rs"
+required-features = ["core"]
+
+[[example]]
+name = "core_create_test_vault"
+path = "examples/core/create_test_vault.rs"
+required-features = ["core"]
+
+[[example]]
+name = "core_metadata_scale"
+path = "examples/core/metadata_scale.rs"
+required-features = ["core"]
+
+[[example]]
+name = "core_performance_overhead"
+path = "examples/core/performance_overhead.rs"
+required-features = ["core"]
+
+[[example]]
+name = "core_compression_write_baseline"
+path = "examples/core/compression_write_baseline.rs"
+required-features = ["core"]
+
+[[example]]
+name = "core_object_size_inputs"
+path = "examples/core/object_size_inputs.rs"
+required-features = ["core"]
+
+[[test]]
+name = "core_x_wing_vectors"
+path = "tests/core/x_wing_vectors.rs"
+required-features = ["core"]
+
+[[test]]
+name = "sync_access_audit"
+path = "tests/sync/access_audit.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_artifact_owner_limits_test"
+path = "tests/sync/artifact_owner_limits_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_audit_idle"
+path = "tests/sync/audit_idle.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_background_peers_test"
+path = "tests/sync/background_peers_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_background_stores_test"
+path = "tests/sync/background_stores_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_checkpoint_auto"
+path = "tests/sync/checkpoint_auto.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_checkpoint_bootstrap"
+path = "tests/sync/checkpoint_bootstrap.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_checkpoint_publication"
+path = "tests/sync/checkpoint_publication.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_cloud_folder_test"
+path = "tests/sync/cloud_folder_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_conflicts"
+path = "tests/sync/conflicts.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_content_confirmation_levels"
+path = "tests/sync/content_confirmation_levels.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_content_fetch_memory"
+path = "tests/sync/content_fetch_memory.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_content_sync_test"
+path = "tests/sync/content_sync_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_credential_lifecycle_test"
+path = "tests/sync/credential_lifecycle_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_device_membership"
+path = "tests/sync/device_membership.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_directory_delete_metrics"
+path = "tests/sync/directory_delete_metrics.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_durability_tail"
+path = "tests/sync/durability_tail.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_finality_gc"
+path = "tests/sync/finality_gc.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_frozen_core_v1"
+path = "tests/sync/frozen_core_v1.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_format1_rethink"
+path = "tests/sync/format1_rethink.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_future_format"
+path = "tests/sync/future_format.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_idle_pair_seal_test"
+path = "tests/sync/idle_pair_seal_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_index_container"
+path = "tests/sync/index_container.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_index_container_read"
+path = "tests/sync/index_container_read.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_index_container_write"
+path = "tests/sync/index_container_write.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_index_tail"
+path = "tests/sync/index_tail.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_multi_writer_store"
+path = "tests/sync/multi_writer_store.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_node_addr_golden"
+path = "tests/sync/node_addr_golden.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_object_chain"
+path = "tests/sync/object_chain.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_object_store_tests"
+path = "tests/sync/object_store_tests.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_pack_slots"
+path = "tests/sync/pack_slots.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_page_memory"
+path = "tests/sync/page_memory.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_pages"
+path = "tests/sync/pages.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_production_profile"
+path = "tests/sync/production_profile.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_publication_size"
+path = "tests/sync/publication_size.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_retirement_gc"
+path = "tests/sync/retirement_gc.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_s3_engine_test"
+path = "tests/sync/s3_engine_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_s3_integration_test"
+path = "tests/sync/s3_integration_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_s3_live_test"
+path = "tests/sync/s3_live_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_server_durability"
+path = "tests/sync/server_durability.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_authority_fixture"
+path = "tests/sync/store_authority_fixture.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_content_test"
+path = "tests/sync/store_content_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_description"
+path = "tests/sync/store_description.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_descriptor_test"
+path = "tests/sync/store_descriptor_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_export_fixture"
+path = "tests/sync/store_export_fixture.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_location_test"
+path = "tests/sync/store_location_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_store_sync_test"
+path = "tests/sync/store_sync_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_streaming_memory"
+path = "tests/sync/streaming_memory.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_sync_round_audit"
+path = "tests/sync/sync_round_audit.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_synced_vault_test"
+path = "tests/sync/synced_vault_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_degraded_test"
+path = "tests/sync/volume_degraded_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_index_tail"
+path = "tests/sync/volume_index_tail.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_legacy_names_test"
+path = "tests/sync/volume_legacy_names_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_maintenance_test"
+path = "tests/sync/volume_maintenance_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_metadata_cost_test"
+path = "tests/sync/volume_metadata_cost_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_performance_test"
+path = "tests/sync/volume_performance_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_store_test"
+path = "tests/sync/volume_store_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_volume_whole_file_test"
+path = "tests/sync/volume_whole_file_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_webdav_configured_test"
+path = "tests/sync/webdav_configured_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_webdav_contract_test"
+path = "tests/sync/webdav_contract_test.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_wire_format"
+path = "tests/sync/wire_format.rs"
+required-features = ["sync"]
+
+[[test]]
+name = "sync_work_metrics"
+path = "tests/sync/work_metrics.rs"
+required-features = ["sync"]
+
+[[example]]
+name = "sync_freeze_core_fixture"
+path = "examples/sync/freeze_core_fixture.rs"
+required-features = ["sync"]
+
+[[example]]
+name = "sync_large_file_directory"
+path = "examples/sync/large_file_directory.rs"
+required-features = ["sync"]
+
+[[example]]
+name = "sync_object_scale_baseline"
+path = "examples/sync/object_scale_baseline.rs"
+required-features = ["sync", "work-metrics"]
+
+[[example]]
+name = "sync_object_scale_smoke"
+path = "examples/sync/object_scale_smoke.rs"
+required-features = ["sync", "work-metrics"]
+
+[[example]]
+name = "sync_object_scale_million"
+path = "examples/sync/object_scale_million.rs"
+required-features = ["sync", "work-metrics"]
+
+[[example]]
+name = "sync_object_scale_d3"
+path = "examples/sync/object_scale_d3.rs"
+required-features = ["sync", "work-metrics"]
+
+[[example]]
+name = "m3_shadow_inspect"
+path = "examples/sync/m3_shadow_inspect.rs"
+required-features = ["sync", "work-metrics"]
+
+[[example]]
+name = "sync_synced_vault"
+path = "examples/sync/synced_vault.rs"
+required-features = ["sync", "iroh-p2p"]
+
+[[test]]
+name = "api_webdav_runtime_test"
+path = "tests/api/webdav_runtime_test.rs"
+required-features = ["api"]
+
+[[test]]
+name = "serve_access_audit_test"
+path = "tests/serve/access_audit_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_api_test"
+path = "tests/serve/api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_attributes_api_test"
+path = "tests/serve/attributes_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_auth_api_test"
+path = "tests/serve/auth_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_background_stores_api_test"
+path = "tests/serve/background_stores_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_conflicts_api_test"
+path = "tests/serve/conflicts_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_credential_session_test"
+path = "tests/serve/credential_session_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_daemon_test"
+path = "tests/serve/daemon_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_devices_api_test"
+path = "tests/serve/devices_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_file_api_test"
+path = "tests/serve/file_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_local_close_test"
+path = "tests/serve/local_close_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_local_only_api_test"
+path = "tests/serve/local_only_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_log_privacy_test"
+path = "tests/serve/log_privacy_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_p2p_api_test"
+path = "tests/serve/p2p_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_performance_api_test"
+path = "tests/serve/performance_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_retention_api_test"
+path = "tests/serve/retention_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_sealing_api_test"
+path = "tests/serve/sealing_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_server_api_test"
+path = "tests/serve/server_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_settings_api_test"
+path = "tests/serve/settings_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_shutdown_background_test"
+path = "tests/serve/shutdown_background_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_sync_api_test"
+path = "tests/serve/sync_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_volume_performance_api_test"
+path = "tests/serve/volume_performance_api_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "serve_webdav_session_test"
+path = "tests/serve/webdav_session_test.rs"
+required-features = ["serve"]
+
+[[test]]
+name = "fuse_fuse_integration_test"
+path = "tests/fuse/fuse_integration_test.rs"
+required-features = ["fuse"]
+
+[[test]]
+name = "fuse_fuse_t_native_mount"
+path = "tests/fuse/fuse_t_native_mount.rs"
+required-features = ["fuse-t"]
+
+[[example]]
+name = "fuse_adaptive_handle_write"
+path = "examples/fuse/adaptive_handle_write.rs"
+required-features = ["fuse", "iroh-p2p"]
+
+[[example]]
+name = "fuse_adaptive_large_content"
+path = "examples/fuse/adaptive_large_content.rs"
+required-features = ["fuse", "iroh-p2p"]
+
+[[example]]
+name = "fuse_object_size"
+path = "examples/fuse/object_size.rs"
+required-features = ["fuse", "sync"]
+
+[[example]]
+name = "fuse_partial_mount_acceptance"
+path = "examples/fuse/partial_mount_acceptance.rs"
+required-features = ["fuse", "iroh-p2p"]
+
+[[example]]
+name = "fuse_volume_large_content"
+path = "examples/fuse/volume_large_content.rs"
+required-features = ["fuse", "iroh-p2p"]
+
+[[test]]
+name = "cli_adaptive_objects"
+path = "tests/cli/adaptive_objects.rs"
+required-features = ["cli", "serve", "sync"]
+
+[[test]]
+name = "cli_basic_tests"
+path = "tests/cli/basic_tests.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_cli_coverage_tests"
+path = "tests/cli/cli_coverage_tests.rs"
+required-features = ["cli", "serve", "sync"]
+
+[[test]]
+name = "cli_local_owner_test"
+path = "tests/cli/local_owner_test.rs"
+required-features = ["cli", "serve", "sync"]
+
+[[test]]
+name = "cli_owner_mount_test"
+path = "tests/cli/owner_mount_test.rs"
+required-features = ["cli", "serve", "sync"]
+
+[[test]]
+name = "cli_webdav_owner_test"
+path = "tests/cli/webdav_owner_test.rs"
+required-features = ["cli", "serve", "sync"]
+
+[workspace.lints.rust]
+# Security - set to deny
+unsafe_code = "deny"
+# Code quality
+dead_code = "warn"
+unused_imports = "warn"
+unused_variables = "warn"
+unused_extern_crates = "warn"
+deprecated = "warn"
+missing_docs = "allow"
+# Other
+warnings = "warn"
+
+[workspace.lints.clippy]
+# Production code may not unwrap, expect, panic or print; tests may
+# (clippy.toml). A crate whose job is terminal output allows printing itself.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+# Prohibit incomplete code
+unimplemented = "warn"
+todo = "allow"
+# Performance and code quality
+enum_variant_names = "allow"
+struct_field_names = "allow"
+# Other useful checks (use lower priority to avoid conflicts)
+all = { level = "allow", priority = -1 }
+# Exclude overly strict lints
+pedantic = { level = "allow", priority = -2 }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# The workspace's own crates instantiate the crypto generics, so their tests
+# are optimized too. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 1
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

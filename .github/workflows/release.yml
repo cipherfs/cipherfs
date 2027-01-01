@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            archive: tar
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            archive: tar
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            archive: tar
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            # FUSE mounting is Unix-only; Windows ships every other feature.
+            features: --no-default-features --features cli,serve,api,s3-gateway,webdav
+
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release source
+        shell: bash
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: ./scripts/release-assets.sh "$TAG"
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+
+      # The default features include the FUSE-T mount, whose bridge compiles
+      # against the FUSE-T headers. The binary loads FUSE-T at run time, so it
+      # starts without it; only `mount` needs FUSE-T installed.
+      - name: Install FUSE-T headers
+        if: runner.os == 'macOS'
+        run: brew install --cask macos-fuse-t/homebrew-cask/fuse-t
+
+      - name: Build
+        run: cargo build --locked --release --bin cipherfs --target ${{ matrix.target }} ${{ matrix.features }}
+
+      - name: Package
+        shell: bash
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          TARGET: ${{ matrix.target }}
+          ARCHIVE_KIND: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?(\+[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          BIN_DIR="target/${TARGET}/release"
+          if [ "$ARCHIVE_KIND" = "zip" ]; then
+            ARCHIVE="cipherfs-${TAG}-${TARGET}.zip"
+            cd "$BIN_DIR" && 7z a "../../../$ARCHIVE" cipherfs.exe && cd -
+          else
+            ARCHIVE="cipherfs-${TAG}-${TARGET}.tar.gz"
+            tar -czf "$ARCHIVE" -C "$BIN_DIR" cipherfs
+          fi
+          # A cached `target/` can hold a binary from an earlier run, so assert
+          # the archived one is this tag's rather than merely that it runs.
+          # `--version` emits an AFDATA JSON result event.
+          VERSION_OUT="$("$BIN_DIR/cipherfs" --version | tr -d '\r')"
+          printf '%s\n' "$VERSION_OUT" | grep -Eq "\"name\"[[:space:]]*:[[:space:]]*\"cipherfs\""
+          printf '%s\n' "$VERSION_OUT" | grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${TAG#v}\""
+          "$BIN_DIR/cipherfs" --help >/dev/null
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          # One checksum spelling on every platform: Git Bash's sha256sum
+          # writes `<digest> *<name>` for an archive, so take the digest and
+          # write the line here, in the form release-assets.sh verifies.
+          if command -v sha256sum >/dev/null 2>&1; then
+            DIGEST="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+          else
+            DIGEST="$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')"
+          fi
+          printf '%s  %s\n' "$DIGEST" "$ARCHIVE" > "${ARCHIVE}.sha256"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Upload immutable release assets
+        shell: bash
+        run: ./scripts/release-assets.sh "$TAG" "$ARCHIVE" "${ARCHIVE}.sha256"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
