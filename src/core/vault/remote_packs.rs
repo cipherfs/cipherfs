@@ -5166,6 +5166,9 @@ mod placement_tests {
             let day = crate::core::index::retirement::DAY_MS;
             let clock = Arc::new(TestClock(AtomicU64::new(day)));
             let vault = Vault::create_with_clock(root.path(), "pw", clock.clone())?;
+            // Keep staged remote preparations pending rather than letting a
+            // storeless full-role device transfer and drop them in the background.
+            vault.set_role(crate::core::Role::Partial)?;
             vault.write_file("history", b"old body that will be retired")?;
             let old = vault.head("history")?.version;
             let old_hash = vault.content_units("history")?[0];
