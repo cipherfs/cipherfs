@@ -5169,19 +5169,21 @@ mod placement_tests {
             vault.write_file("history", b"old body that will be retired")?;
             let old = vault.head("history")?.version;
             let old_hash = vault.content_units("history")?[0];
-            let bytes = vault
+            let old_bytes = vault
                 .get_cached_ciphertext(&old_hash)?
                 .ok_or(Error::Aborted)?;
-            vault.append_remote_pack_unit(old_hash, &bytes)?;
             let live = if has_live_unit {
                 vault.write_file("live", b"still retained body in the same prepared pack")?;
                 let hash = vault.content_units("live")?[0];
                 let bytes = vault.get_cached_ciphertext(&hash)?.ok_or(Error::Aborted)?;
-                vault.append_remote_pack_unit(hash, &bytes)?;
                 Some((hash, bytes))
             } else {
                 None
             };
+            vault.append_remote_pack_unit(old_hash, &old_bytes)?;
+            if let Some((hash, ref bytes)) = live {
+                vault.append_remote_pack_unit(hash, bytes)?;
+            }
             let original = vault.flush_repair_pack()?.ok_or(Error::Aborted)?;
             vault.publish_pack_slot(original.prepared, vec![original.locator.clone()])?;
             acknowledge(&vault)?;

@@ -76,11 +76,13 @@ jobs:
       - name: Unit tests
         env:
           TMPDIR: /dev/shm
+          CARGO_PROFILE_TEST_OPT_LEVEL: 2
         run: cargo test --locked --lib -- --skip actual_apache_
 
       - name: Frozen native fixtures
         env:
           TMPDIR: /dev/shm
+          CARGO_PROFILE_TEST_OPT_LEVEL: 2
         run: |
           cargo test --locked --test sync_frozen_core_v1
           cargo test --locked --test core_vector_vault

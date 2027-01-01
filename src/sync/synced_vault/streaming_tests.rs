@@ -50,6 +50,14 @@ async fn idle(client: &SyncedVault) {
     .expect("a streaming worker leaked its operation permit")
     .unwrap();
     drop(permit);
+    let mut workers = client.state.active_workers.subscribe();
+    timeout(
+        Duration::from_secs(5),
+        workers.wait_for(|count| *count == 0),
+    )
+    .await
+    .expect("a streaming worker stayed active after releasing its operation permit")
+    .unwrap();
 }
 
 async fn entered(marker: &AtomicBool) {
