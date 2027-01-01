@@ -44,11 +44,38 @@ jobs:
             features: --no-default-features --features cli,serve,api,s3-gateway,webdav
 
     steps:
+      - name: Enable Git long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           ref: ${{ github.event.inputs.tag || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Install afdata
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCHIVE_KIND: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          AFDATA_TAG="v1.0.0"
+          mkdir -p "$HOME/.local/bin"
+          if [ "$ARCHIVE_KIND" = "zip" ]; then
+            URL="https://github.com/agentfirstkit/agent-first-data/releases/download/${AFDATA_TAG}/afdata-${AFDATA_TAG}-${TARGET}.zip"
+            curl -fL --retry 3 "$URL" -o /tmp/afdata.zip
+            7z e -y -o"$HOME/.local/bin" /tmp/afdata.zip afdata.exe >/dev/null
+            rm -f /tmp/afdata.zip
+          else
+            URL="https://github.com/agentfirstkit/agent-first-data/releases/download/${AFDATA_TAG}/afdata-${AFDATA_TAG}-${TARGET}.tar.gz"
+            curl -fL --retry 3 "$URL" -o /tmp/afdata.tar.gz
+            tar -xzf /tmp/afdata.tar.gz -C "$HOME/.local/bin" afdata
+            rm -f /tmp/afdata.tar.gz
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/afdata" --version
 
       - name: Verify release source
         shell: bash
