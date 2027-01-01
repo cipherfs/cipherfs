@@ -333,7 +333,7 @@ def main():
     parser.add_argument("--allow-pre-upgrade-snapshot", action="store_true",
                         help="export the last verified pre-upgrade anchor snapshot (exits with code 3)")
     try:
-        arguments = parser.parse_args()
+        arguments = parser.parse_intermixed_args()
         if arguments.target is None and arguments.volume and arguments.store is not None:
             arguments.target, arguments.store = arguments.store, None
         if arguments.target is None or not arguments.store and not arguments.volume:

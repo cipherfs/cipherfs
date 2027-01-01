@@ -59,7 +59,9 @@ jobs:
           - shard: core
             cmd: "cargo test --locked --lib core:: -- --skip core::vault::checkpoint_publication"
           - shard: checkpoint
-            cmd: "cargo test --locked --lib core::vault::checkpoint_publication"
+            cmd: "cargo test --locked --lib core::vault::checkpoint_publication -- --skip reclaimer_removes_a_pack_with_the_maximum_number_of_units"
+          - shard: checkpoint-max-units
+            cmd: "cargo test --locked --lib reclaimer_removes_a_pack_with_the_maximum_number_of_units -- --exact"
           - shard: sync-and-api
             cmd: "cargo test --locked --lib -- --skip core:: --skip actual_apache_"
             fixtures: true
@@ -88,14 +90,16 @@ jobs:
       - name: Unit tests
         env:
           TMPDIR: /dev/shm
-          CARGO_PROFILE_DEV_OPT_LEVEL: 2
+          CARGO_PROFILE_TEST_OPT_LEVEL: 2
+          CARGO_PROFILE_TEST_DEBUG: 0
         run: ${{ matrix.cmd }}
 
       - name: Frozen native fixtures
         if: matrix.fixtures
         env:
           TMPDIR: /dev/shm
-          CARGO_PROFILE_DEV_OPT_LEVEL: 2
+          CARGO_PROFILE_TEST_OPT_LEVEL: 2
+          CARGO_PROFILE_TEST_DEBUG: 0
         run: |
           cargo test --locked --test sync_frozen_core_v1
           cargo test --locked --test core_vector_vault
